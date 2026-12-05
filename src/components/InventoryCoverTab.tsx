@@ -148,6 +148,20 @@ export const InventoryCoverTab: React.FC<InventoryCoverTabProps> = ({
       exportValue: (r) => r.name,
       excelFormat: 'text',
     },
+    ...(view === 'forecastSku'
+      ? [
+          {
+            key: 'skuCode',
+            header: 'Item / Product ID',
+            sortValue: (r: InventoryForecastRow) => r.skuCode || '',
+            renderCell: (r: InventoryForecastRow) => (
+              <span className="font-mono text-xs text-slate-600">{r.skuCode || '—'}</span>
+            ),
+            exportValue: (r: InventoryForecastRow) => r.skuCode || '',
+            excelFormat: 'text' as const,
+          },
+        ]
+      : []),
     {
       key: 'sales30d',
       header: `Last ${forecast.windowDays}d Sales (Units)`,
@@ -323,6 +337,20 @@ export const InventoryCoverTab: React.FC<InventoryCoverTabProps> = ({
       exportValue: (r) => r.name,
       excelFormat: 'text',
     },
+    ...(view === 'product'
+      ? [
+          {
+            key: 'skuCode',
+            header: 'Item / Product ID',
+            sortValue: (r: InventoryDimensionRow) => r.skuCode || '',
+            renderCell: (r: InventoryDimensionRow) => (
+              <span className="font-mono text-xs text-slate-600">{r.skuCode || '—'}</span>
+            ),
+            exportValue: (r: InventoryDimensionRow) => r.skuCode || '',
+            excelFormat: 'text' as const,
+          },
+        ]
+      : []),
     {
       key: 'skus',
       header: 'SKUs',
@@ -429,7 +457,7 @@ export const InventoryCoverTab: React.FC<InventoryCoverTabProps> = ({
   const atRiskCols: TableColumn<InventoryRow>[] = [
     {
       key: 'sku',
-      header: 'SKU & Description',
+      header: 'Item / Product Name',
       sortValue: (r) => r.SkuDescription,
       renderCell: (r) => (
         <div>
@@ -437,11 +465,21 @@ export const InventoryCoverTab: React.FC<InventoryCoverTabProps> = ({
             {r.SkuDescription}
           </div>
           <div className="text-[11px] text-slate-500">
-            {r.SkuCode} · {r.ProductCategory} · {r.ProductSubType}
+            {r.ProductCategory} · {r.ProductSubType}
           </div>
         </div>
       ),
-      exportValue: (r) => `${r.SkuCode} - ${r.SkuDescription}`,
+      exportValue: (r) => r.SkuDescription,
+      excelFormat: 'text',
+    },
+    {
+      key: 'skuCode',
+      header: 'Item / Product ID',
+      sortValue: (r) => r.SkuCode,
+      renderCell: (r) => (
+        <span className="font-mono text-xs text-slate-600">{r.SkuCode || '—'}</span>
+      ),
+      exportValue: (r) => r.SkuCode,
       excelFormat: 'text',
     },
     {
@@ -778,7 +816,9 @@ export const InventoryCoverTab: React.FC<InventoryCoverTabProps> = ({
           columns={forecastCols}
           searchPlaceholder={`Search ${forecastEntityLabel.toLowerCase()}...`}
           searchFilter={(r, q) =>
-            r.name.toLowerCase().includes(q) || (r.subLabel || '').toLowerCase().includes(q)
+            r.name.toLowerCase().includes(q) ||
+            (r.skuCode || '').toLowerCase().includes(q) ||
+            (r.subLabel || '').toLowerCase().includes(q)
           }
           defaultSortKey="sales30d"
           exportFileName={`Instamart_Inventory_Forecast_${view}`}
@@ -808,7 +848,9 @@ export const InventoryCoverTab: React.FC<InventoryCoverTabProps> = ({
           columns={dimCols}
           searchPlaceholder="Search..."
           searchFilter={(r, q) =>
-            r.name.toLowerCase().includes(q) || (r.subLabel || '').toLowerCase().includes(q)
+            r.name.toLowerCase().includes(q) ||
+            (r.skuCode || '').toLowerCase().includes(q) ||
+            (r.subLabel || '').toLowerCase().includes(q)
           }
           defaultSortKey="gmvLoss"
           exportFileName={`Instamart_Inventory_${view}`}

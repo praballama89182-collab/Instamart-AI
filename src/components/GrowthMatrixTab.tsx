@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Download } from 'lucide-react';
+import { AlertTriangle, Download } from 'lucide-react';
 import type {
   AdRow,
   AttributionMode,
@@ -10,7 +10,15 @@ import type {
 } from '@/src/types/instamart';
 import { computeGrowthMatrix, type GrowthDimension } from '@/src/analytics/growthMatrixAnalytics';
 import { exportGrowthMatrixWorkbook } from '@/src/utils/excelExport';
-import { fmtCurrency, fmtDecimal2, fmtInt, fmtPct, fmtRank, fmtSignedPct, resolveCpcOrCpm } from '@/src/utils/formatters';
+import {
+  fmtCurrency,
+  fmtDecimal2,
+  fmtInt,
+  fmtPct,
+  fmtRank,
+  fmtSignedPct,
+  resolveCpcOrCpm,
+} from '@/src/utils/formatters';
 import { DataTable, type TableColumn } from '@/src/components/DataTable';
 
 interface GrowthMatrixTabProps {
@@ -59,7 +67,7 @@ export const GrowthMatrixTab: React.FC<GrowthMatrixTabProps> = ({
   attributionMode,
 }) => {
   const [dimension, setDimension] = useState<GrowthDimension>('PRODUCT_CATEGORY');
-  const [quadrantFilter, setQuadrantFilter] = useState<'ALL' | GrowthQuadrant>('ALL');
+  const [quadrantFilter, setQuadrantFilter] = useState<'ALL' | GrowthQuadrant | 'STRONG_OVERALL_WEAK_ADS'>('ALL');
   const [isExporting, setIsExporting] = useState(false);
 
   const matrix = useMemo(
@@ -69,6 +77,9 @@ export const GrowthMatrixTab: React.FC<GrowthMatrixTabProps> = ({
 
   const displayedItems = useMemo(() => {
     if (quadrantFilter === 'ALL') return matrix.items;
+    if (quadrantFilter === 'STRONG_OVERALL_WEAK_ADS') {
+      return matrix.items.filter((item) => item.isStrongOverallWeakAds);
+    }
     return matrix.items.filter((item) => item.quadrant === quadrantFilter);
   }, [matrix.items, quadrantFilter]);
 
@@ -92,6 +103,19 @@ export const GrowthMatrixTab: React.FC<GrowthMatrixTabProps> = ({
       stats[q].roas = stats[q].spend > 0 ? stats[q].sales / stats[q].spend : 0;
     }
     return stats;
+  }, [matrix.items]);
+
+  const strongOverallWeakAdsSummary = useMemo(() => {
+    const matched = matrix.items.filter((i) => i.isStrongOverallWeakAds);
+    const overallSales = matched.reduce((s, i) => s + (i.overallSales ?? 0), 0);
+    const adSpend = matched.reduce((s, i) => s + i.currentSpend, 0);
+    const adSales = matched.reduce((s, i) => s + i.currentSales, 0);
+    return {
+      count: matched.length,
+      overallSales,
+      adSpend,
+      roas: adSpend > 0 ? adSales / adSpend : 0,
+    };
   }, [matrix.items]);
 
   const handleExportTab = async () => {
@@ -118,10 +142,10 @@ export const GrowthMatrixTab: React.FC<GrowthMatrixTabProps> = ({
       sortValue: (r) => r.name,
       renderCell: (r) => (
         <div>
-          <div className="font-semibold text-slate-900 max-w-[240px] truncate" title={r.name}>
+          <div className="font-semibold text-slate-900 max-w-[230px] truncate" title={r.name}>
             {r.name}
           </div>
-          {r.subLabel && <div className="text-[10.5px] text-slate-500">{r.subLabel}</div>}
+          {r.subLabel && <div className="text-[10.5px] text-slate-500 truncate max-w-[230px]">{r.subLabel}</div>}
         </div>
       ),
       exportValue: (r) => r.name,
@@ -159,7 +183,7 @@ export const GrowthMatrixTab: React.FC<GrowthMatrixTabProps> = ({
     },
     {
       key: 'curSales',
-      header: `Ad GMV (${matrix.currentPeriodLabel})`,
+      header: `Ad GMV`,
       align: 'right',
       sortValue: (r) => r.currentSales,
       renderCell: (r) => fmtCurrency(r.currentSales),
@@ -170,7 +194,7 @@ export const GrowthMatrixTab: React.FC<GrowthMatrixTabProps> = ({
       ? [
           {
             key: 'overallSales',
-            header: `Overall (${matrix.currentPeriodLabel})`,
+            header: 'Overall Sales',
             align: 'right' as const,
             sortValue: (r: GrowthMatrixItem) => r.overallSales ?? 0,
             renderCell: (r: GrowthMatrixItem) => (
@@ -239,7 +263,7 @@ export const GrowthMatrixTab: React.FC<GrowthMatrixTabProps> = ({
     },
     {
       key: 'prevSales',
-      header: `Prior GMV (${matrix.previousPeriodLabel})`,
+      header: 'Prior GMV',
       align: 'right',
       sortValue: (r) => r.previousSales,
       renderCell: (r) => fmtCurrency(r.previousSales),
@@ -270,17 +294,23 @@ export const GrowthMatrixTab: React.FC<GrowthMatrixTabProps> = ({
             exportValue: (r: GrowthMatrixItem) => r.tacos ?? 0,
             excelFormat: 'pct' as const,
           },
+          {
+            key: 'diagnostic',
+            header: 'Overall vs Ads Signal',
+            sortValue: (r: GrowthMatrixItem) => (r.isStrongOverallWeakAds ? 1 : 0),
+            renderCell: (r: GrowthMatrixItem) =>
+              r.isStrongOverallWeakAds ? (
+                <span className="px-1.5 py-0.5 text-[10.5px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded">
+                  {r.diagnosticNote}
+                </span>
+              ) : (
+                <span className="text-[11px] text-slate-600">{r.diagnosticNote || '—'}</span>
+              ),
+            exportValue: (r: GrowthMatrixItem) => r.diagnosticNote || '',
+            excelFormat: 'text' as const,
+          },
         ]
       : []),
-    {
-      key: 'share',
-      header: 'Share%',
-      align: 'right',
-      sortValue: (r) => r.salesSharePct,
-      renderCell: (r) => fmtPct(r.salesSharePct),
-      exportValue: (r) => r.salesSharePct,
-      excelFormat: 'pct',
-    },
     {
       key: 'orders',
       header: 'Orders',
@@ -298,7 +328,7 @@ export const GrowthMatrixTab: React.FC<GrowthMatrixTabProps> = ({
         <div>
           <h2 className="text-lg font-bold text-[#1E3A8A]">Growth Matrix Portfolio</h2>
           <p className="text-xs text-slate-500">
-            Quadrant classification benchmarking Ad GMV growth against ROAS efficiency
+            Quadrant classification benchmarking Ad GMV growth against ROAS efficiency and Overall vs. Ads gaps
           </p>
         </div>
 
@@ -331,7 +361,12 @@ export const GrowthMatrixTab: React.FC<GrowthMatrixTabProps> = ({
             <button
               key={d.id}
               type="button"
-              onClick={() => setDimension(d.id)}
+              onClick={() => {
+                setDimension(d.id);
+                if (d.id === 'CAMPAIGN_NAME' && quadrantFilter === 'STRONG_OVERALL_WEAK_ADS') {
+                  setQuadrantFilter('ALL');
+                }
+              }}
               className={`px-2.5 py-1 text-xs font-semibold rounded-md cursor-pointer transition-all ${
                 dimension === d.id
                   ? 'bg-[#1D4ED8] text-white shadow-xs'
@@ -369,18 +404,38 @@ export const GrowthMatrixTab: React.FC<GrowthMatrixTabProps> = ({
               {q} ({quadrantStats[q].count})
             </button>
           ))}
+          {showOverallSalesCols && (
+            <button
+              type="button"
+              onClick={() =>
+                setQuadrantFilter(
+                  quadrantFilter === 'STRONG_OVERALL_WEAK_ADS' ? 'ALL' : 'STRONG_OVERALL_WEAK_ADS'
+                )
+              }
+              className={`px-2.5 py-1 text-xs font-semibold rounded-md cursor-pointer flex items-center gap-1 ${
+                quadrantFilter === 'STRONG_OVERALL_WEAK_ADS'
+                  ? 'bg-amber-600 text-white'
+                  : 'bg-amber-50 text-amber-800 border border-amber-300 hover:bg-amber-100'
+              }`}
+            >
+              <AlertTriangle className="w-3 h-3" />
+              <span>Strong Overall · Weak Ads ({strongOverallWeakAdsSummary.count})</span>
+            </button>
+          )}
         </div>
       </div>
 
-      {/* Quadrant Summary Strip (replaces scatter/pop graph) */}
-      <div className="bg-white border border-[#E2E8F0] rounded-lg p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+      {/* Quadrant Summary Strip */}
+      <div className="bg-white border border-[#E2E8F0] rounded-lg p-4 flex flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h4 className="text-sm font-bold text-[#1E3A8A]">
               Growth vs. Efficiency Quadrants ({matrix.currentPeriodLabel} vs. {matrix.previousPeriodLabel})
             </h4>
             <p className="text-xs text-slate-500 mt-0.5">
-              Benchmarked at {matrix.growthThresholdPct.toFixed(1)}% Ad GMV growth and {matrix.roasThreshold.toFixed(2)}x ROAS. Click a quadrant card to filter.
+              Benchmarked at {matrix.growthThresholdPct.toFixed(1)}% Ad GMV growth and {matrix.roasThreshold.toFixed(2)}x ROAS.
+              {showOverallSalesCols &&
+                ` Overall Sales median: ${fmtCurrency(matrix.overallSalesThreshold)}.`}
             </p>
           </div>
           {quadrantFilter !== 'ALL' && (
@@ -389,12 +444,12 @@ export const GrowthMatrixTab: React.FC<GrowthMatrixTabProps> = ({
               onClick={() => setQuadrantFilter('ALL')}
               className="px-2.5 py-1 text-xs font-semibold text-[#1D4ED8] bg-blue-50 hover:bg-blue-100 rounded-md cursor-pointer"
             >
-              Show All Quadrants
+              Show All Items
             </button>
           )}
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className={`grid grid-cols-1 sm:grid-cols-2 ${showOverallSalesCols ? 'lg:grid-cols-5' : 'lg:grid-cols-4'} gap-3`}>
           {(['Stars', 'Cash Cows', 'Question Marks', 'Dogs / Watchlist'] as const).map((q) => {
             const meta = QUADRANT_META[q];
             const st = quadrantStats[q];
@@ -434,6 +489,46 @@ export const GrowthMatrixTab: React.FC<GrowthMatrixTabProps> = ({
               </button>
             );
           })}
+
+          {showOverallSalesCols && (
+            <button
+              type="button"
+              onClick={() =>
+                setQuadrantFilter(
+                  quadrantFilter === 'STRONG_OVERALL_WEAK_ADS' ? 'ALL' : 'STRONG_OVERALL_WEAK_ADS'
+                )
+              }
+              className={`text-left rounded-lg border p-3.5 transition-colors cursor-pointer ${
+                quadrantFilter === 'STRONG_OVERALL_WEAK_ADS'
+                  ? 'border-amber-600 bg-amber-50 ring-1 ring-amber-600'
+                  : 'border-amber-200 bg-amber-50/50 hover:border-amber-400'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-bold text-amber-800">Strong Overall · Weak Ads</span>
+                <span className="text-xs font-bold text-amber-900 tabular-nums">
+                  {fmtInt(strongOverallWeakAdsSummary.count)}
+                </span>
+              </div>
+              <div className="text-[11px] text-amber-700 mt-0.5">
+                Above-median Overall Sales · Low ROAS
+              </div>
+              <div className="mt-2.5 pt-2 border-t border-amber-200/70 grid grid-cols-2 gap-2 text-[11px] tabular-nums">
+                <div>
+                  <div className="text-amber-700">Overall Sales</div>
+                  <div className="font-semibold text-slate-900">
+                    {fmtCurrency(strongOverallWeakAdsSummary.overallSales)}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-amber-700">Spend · ROAS</div>
+                  <div className="font-semibold text-slate-900">
+                    {fmtCurrency(strongOverallWeakAdsSummary.adSpend)} · {fmtDecimal2(strongOverallWeakAdsSummary.roas)}x
+                  </div>
+                </div>
+              </div>
+            </button>
+          )}
         </div>
       </div>
 
@@ -441,16 +536,18 @@ export const GrowthMatrixTab: React.FC<GrowthMatrixTabProps> = ({
         title="Growth Matrix Classification Table"
         subtitle={
           showOverallSalesCols
-            ? 'Includes current-period Overall Sales & TACOS % alongside Ad GMV growth'
-            : undefined
+            ? 'Includes current-period Overall Sales, TACOS %, and Strong Overall · Weak Ads opportunity flags'
+            : 'Ad-only metrics (Overall Sales cannot be backtracked to Campaigns)'
         }
         data={displayedItems}
         columns={cols}
-        searchPlaceholder="Filter entity..."
+        searchPlaceholder="Filter entity or signal..."
         searchFilter={(r, q) =>
-          r.name.toLowerCase().includes(q) || (r.subLabel || '').toLowerCase().includes(q)
+          r.name.toLowerCase().includes(q) ||
+          (r.subLabel || '').toLowerCase().includes(q) ||
+          (r.diagnosticNote || '').toLowerCase().includes(q)
         }
-        defaultSortKey="curSales"
+        defaultSortKey={showOverallSalesCols ? 'overallSales' : 'curSales'}
         exportFileName="Instamart_Growth_Matrix"
       />
     </div>

@@ -61,8 +61,10 @@ function aggregateDimension(
       }
     }
 
+    const skuList = Array.from(skus).filter(Boolean);
     out.push({
       name,
+      skuCode: skuList.length === 1 ? skuList[0] : skuList.slice(0, 3).join(', '),
       subLabel: subLabelFn ? subLabelFn(list[0]) : undefined,
       rowCount: list.length,
       skuCount: skus.size,

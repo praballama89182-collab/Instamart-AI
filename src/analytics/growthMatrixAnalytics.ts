@@ -23,6 +23,8 @@ export interface GrowthMatrixResult {
   previousPeriodLabel: string;
   growthThresholdPct: number;
   roasThreshold: number;
+  overallSalesThreshold: number;
+  strongOverallWeakAdsCount: number;
   hasComparison: boolean;
 }
 
@@ -45,6 +47,20 @@ function getSalesKeyForDimension(r: SalesRow, dimension: GrowthDimension): strin
   }
 }
 
+function normalizeJoinKey(dimension: GrowthDimension, value: string): string {
+  const trimmed = value.trim();
+  if (!trimmed) return '';
+  if (dimension === 'PRODUCT_NAME') {
+    return trimmed
+      .toLowerCase()
+      .replace(/\b\d+(?:\.\d+)?\s*(?:unit|units|pcs|pc)\b/g, '')
+      .replace(/[^a-z0-9]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+  return trimmed.toLowerCase();
+}
+
 function aggregateByDimension(
   rows: AdRow[],
   dimension: GrowthDimension,
@@ -52,6 +68,7 @@ function aggregateByDimension(
 ): Map<
   string,
   {
+    displayName: string;
     sales: number;
     spend: number;
     orders: number;
@@ -65,6 +82,7 @@ function aggregateByDimension(
   const map = new Map<
     string,
     {
+      displayName: string;
       sales: number;
       spend: number;
       orders: number;
@@ -77,10 +95,12 @@ function aggregateByDimension(
   >();
 
   for (const r of rows) {
-    const key = String(r[dimension] ?? '').trim() || 'Unspecified';
+    const rawName = String(r[dimension] ?? '').trim() || 'Unspecified';
+    const key = normalizeJoinKey(dimension, rawName) || rawName.toLowerCase();
     let entry = map.get(key);
     if (!entry) {
       entry = {
+        displayName: rawName,
         sales: 0,
         spend: 0,
         orders: 0,
@@ -124,23 +144,40 @@ function aggregateByDimension(
 function aggregateSalesByDimension(
   salesRows: SalesRow[],
   dimension: GrowthDimension
-): Map<string, { grossAmt: number; units: number }> {
-  const map = new Map<string, { grossAmt: number; units: number }>();
+): Map<string, { displayName: string; subLabel?: string; grossAmt: number; units: number }> {
+  const map = new Map<string, { displayName: string; subLabel?: string; grossAmt: number; units: number }>();
   if (dimension === 'CAMPAIGN_NAME') return map;
 
   for (const s of salesRows) {
     const rawKey = getSalesKeyForDimension(s, dimension);
     if (!rawKey) continue;
-    const normKey = rawKey.toLowerCase();
+    const normKey = normalizeJoinKey(dimension, rawKey) || rawKey.toLowerCase();
     const existing = map.get(normKey);
     if (existing) {
       existing.grossAmt += s._gross_amt;
       existing.units += s._qty;
     } else {
-      map.set(normKey, { grossAmt: s._gross_amt, units: s._qty });
+      const subLabel =
+        dimension === 'PRODUCT_NAME'
+          ? `${s.ProductCategory}${s.ProductSubType ? ` · ${s.ProductSubType}` : ''}`
+          : dimension === 'PRODUCT_SUBTYPE'
+          ? s.ProductCategory
+          : dimension === 'PRODUCT_CATEGORY'
+          ? s.L2Category
+          : dimension === 'L2_CATEGORY'
+          ? s.L1Category
+          : undefined;
+      map.set(normKey, { displayName: rawKey, subLabel, grossAmt: s._gross_amt, units: s._qty });
     }
   }
   return map;
+}
+
+function computeMedian(values: number[]): number {
+  if (values.length === 0) return 0;
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 0 ? (sorted[mid - 1] + sorted[mid]) / 2 : sorted[mid];
 }
 
 export function computeGrowthMatrix(
@@ -151,13 +188,15 @@ export function computeGrowthMatrix(
   mode: AttributionMode = 'total',
   allSalesRows: SalesRow[] = []
 ): GrowthMatrixResult {
-  if (allAdRows.length === 0) {
+  if (allAdRows.length === 0 && allSalesRows.length === 0) {
     return {
       items: [],
       currentPeriodLabel: '',
       previousPeriodLabel: '',
       growthThresholdPct: 0,
       roasThreshold: 2,
+      overallSalesThreshold: 0,
+      strongOverallWeakAdsCount: 0,
       hasComparison: false,
     };
   }
@@ -228,25 +267,44 @@ export function computeGrowthMatrix(
   const roasThreshold = Math.max(0.5, Number(overallRoas.toFixed(2)));
   const growthThresholdPct = Number(overallGrowth.toFixed(2));
 
-  const allKeys = new Set([...curMap.keys(), ...prevMap.keys()]);
-  const items: GrowthMatrixItem[] = [];
+  const overallSalesPool = Array.from(curSalesMap.values())
+    .map((v) => v.grossAmt)
+    .filter((v) => v > 0);
+  const overallSalesThreshold = Number(computeMedian(overallSalesPool).toFixed(2));
 
-  for (const name of allKeys) {
-    const cur = curMap.get(name);
-    const prev = prevMap.get(name);
+  const allKeys = new Set([...curMap.keys(), ...prevMap.keys()]);
+  if (hasJoinedSales) {
+    for (const sk of curSalesMap.keys()) {
+      allKeys.add(sk);
+    }
+  }
+
+  const items: GrowthMatrixItem[] = [];
+  let strongOverallWeakAdsCount = 0;
+
+  for (const key of allKeys) {
+    const cur = curMap.get(key);
+    const prev = prevMap.get(key);
+    const salesEntry = hasJoinedSales ? curSalesMap.get(key) : undefined;
     const currentSales = cur?.sales || 0;
     const previousSales = prev?.sales || 0;
     const currentSpend = cur?.spend || 0;
+    const overallSales = hasJoinedSales ? salesEntry?.grossAmt || 0 : undefined;
 
-    if (currentSales === 0 && currentSpend === 0 && previousSales === 0) continue;
+    if (currentSales === 0 && currentSpend === 0 && previousSales === 0 && (!overallSales || overallSales === 0)) {
+      continue;
+    }
 
+    const name = cur?.displayName || salesEntry?.displayName || key;
     const roas = currentSpend > 0 ? currentSales / currentSpend : 0;
     const salesGrowthPct =
       previousSales > 0
         ? ((currentSales - previousSales) / previousSales) * 100
         : currentSales > 0
         ? 100
-        : -100;
+        : previousSales > 0
+        ? -100
+        : 0;
 
     const highGrowth = salesGrowthPct >= growthThresholdPct;
     const highRoas = roas >= roasThreshold;
@@ -256,23 +314,55 @@ export function computeGrowthMatrix(
     else if (!highGrowth && highRoas) quadrant = 'Cash Cows';
     else if (highGrowth && !highRoas) quadrant = 'Question Marks';
 
-    const salesEntry = hasJoinedSales ? curSalesMap.get(name.toLowerCase()) : undefined;
-    const overallSales = hasJoinedSales ? salesEntry?.grossAmt || 0 : undefined;
     const tacos =
       overallSales !== undefined ? (overallSales > 0 ? (currentSpend / overallSales) * 100 : 0) : undefined;
+    const organicSales =
+      overallSales !== undefined ? Math.max(0, overallSales - currentSales) : undefined;
+    const organicSharePct =
+      overallSales !== undefined && overallSales > 0 && organicSales !== undefined
+        ? (organicSales / overallSales) * 100
+        : overallSales !== undefined
+        ? 0
+        : undefined;
+
+    // Identify items with strong Overall Sales (>= median) whose Ad performance is weak (low ROAS on active spend or high spend waste)
+    const hasWeakAdEfficiency = currentSpend > 0 ? roas < roasThreshold : currentSales === 0;
+    const isStrongOverallWeakAds =
+      hasJoinedSales &&
+      overallSales !== undefined &&
+      overallSales >= overallSalesThreshold &&
+      overallSales > 0 &&
+      hasWeakAdEfficiency;
+
+    let diagnosticNote: string | undefined;
+    if (isStrongOverallWeakAds) {
+      strongOverallWeakAdsCount += 1;
+      diagnosticNote =
+        currentSpend > 0
+          ? 'Strong Overall · Weak Ads (Fix Bids/Keywords)'
+          : 'Strong Overall · Unpromoted (Zero Ad Spend)';
+    } else if (hasJoinedSales && overallSales !== undefined && overallSales >= overallSalesThreshold && highRoas) {
+      diagnosticNote = 'Strong Overall + Strong Ads (Scale)';
+    } else if (currentSpend > 0 && !highRoas) {
+      diagnosticNote = 'Low Ad Efficiency';
+    } else if (highRoas) {
+      diagnosticNote = 'Healthy Ad Efficiency';
+    }
 
     const curClicks = cur?.clicks || 0;
     const curImpr = cur?.impressions || 0;
 
     items.push({
       name,
-      subLabel: cur?.subLabel || prev?.subLabel,
+      subLabel: cur?.subLabel || prev?.subLabel || salesEntry?.subLabel,
       quadrant,
       currentSales,
       previousSales,
       salesGrowthPct,
       currentSpend,
       overallSales,
+      organicSales,
+      organicSharePct,
       tacos,
       roas,
       salesSharePct: totalCurrentSales > 0 ? (currentSales / totalCurrentSales) * 100 : 0,
@@ -282,15 +372,19 @@ export function computeGrowthMatrix(
       cpc: curClicks > 0 ? currentSpend / curClicks : 0,
       cpm: curImpr > 0 ? (currentSpend / curImpr) * 1000 : 0,
       avgRank: cur && cur.rankW > 0 ? cur.rankSum / cur.rankW : null,
+      isStrongOverallWeakAds,
+      diagnosticNote,
     });
   }
 
   return {
-    items: items.sort((a, b) => b.currentSales - a.currentSales),
+    items: items.sort((a, b) => (b.overallSales ?? 0) - (a.overallSales ?? 0) || b.currentSales - a.currentSales),
     currentPeriodLabel,
     previousPeriodLabel,
     growthThresholdPct,
     roasThreshold,
+    overallSalesThreshold,
+    strongOverallWeakAdsCount,
     hasComparison: prevRows.length > 0,
   };
 }

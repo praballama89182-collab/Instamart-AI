@@ -60,6 +60,7 @@ interface VelocityBucket {
   units: number;
   gmv: number;
   displayName?: string;
+  skuCode?: string;
   subLabel?: string;
 }
 
@@ -176,9 +177,16 @@ function buildForecastRows(params: {
     const suggestedReorderQty =
       drr > 0 ? Math.max(0, Math.ceil(drr * targetCoverDays - totalWithPo)) : 0;
 
+    const invSkus = invB ? Array.from(invB.skus).filter(Boolean) : [];
+    const skuCode =
+      invSkus.length > 0
+        ? invSkus.slice(0, 3).join(', ')
+        : velB?.skuCode || '';
+
     rows.push({
       key,
       name,
+      skuCode,
       subLabel,
       skuCount: invB ? invB.skus.size : 1,
       facilityCount: invB ? invB.facilities.size : 0,
@@ -238,15 +246,17 @@ export function computeInventoryForecasting(params: {
     units: number,
     gmv: number,
     displayName: string,
-    subLabel?: string
+    subLabel?: string,
+    skuCode?: string
   ) => {
     const norm = key.trim().toLowerCase() || 'unspecified';
     const existing = map.get(norm);
     if (existing) {
       existing.units += units;
       existing.gmv += gmv;
+      if (!existing.skuCode && skuCode) existing.skuCode = skuCode;
     } else {
-      map.set(norm, { units, gmv, displayName, subLabel });
+      map.set(norm, { units, gmv, displayName, skuCode, subLabel });
     }
   };
 
@@ -270,7 +280,8 @@ export function computeInventoryForecasting(params: {
         s._qty,
         s._gross_amt,
         s.ProductName,
-        `${s.SkuCode ? `${s.SkuCode} · ` : ''}${s.ProductCategory} · ${s.ProductSubType}`
+        `${s.SkuCode ? `${s.SkuCode} · ` : ''}${s.ProductCategory} · ${s.ProductSubType}`,
+        s.SkuCode
       );
       accumulateVel(velCat, s.ProductCategory, s._qty, s._gross_amt, s.ProductCategory);
       accumulateVel(velSub, s.ProductSubType, s._qty, s._gross_amt, s.ProductSubType, s.ProductCategory);
@@ -310,7 +321,8 @@ export function computeInventoryForecasting(params: {
         r._orders,
         r._sales,
         r.PRODUCT_NAME,
-        `${resolvedSku !== r.PRODUCT_NAME ? `${resolvedSku} · ` : ''}${r.PRODUCT_CATEGORY} · ${r.PRODUCT_SUBTYPE}`
+        `${resolvedSku !== r.PRODUCT_NAME ? `${resolvedSku} · ` : ''}${r.PRODUCT_CATEGORY} · ${r.PRODUCT_SUBTYPE}`,
+        resolvedSku !== r.PRODUCT_NAME ? resolvedSku : undefined
       );
       accumulateVel(velCat, r.PRODUCT_CATEGORY, r._orders, r._sales, r.PRODUCT_CATEGORY);
       accumulateVel(velSub, r.PRODUCT_SUBTYPE, r._orders, r._sales, r.PRODUCT_SUBTYPE, r.PRODUCT_CATEGORY);

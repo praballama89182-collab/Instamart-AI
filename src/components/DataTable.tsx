@@ -1,7 +1,8 @@
-import React, { useMemo, useState } from 'react';
-import { ArrowUpDown, Check, Copy, Download, Search } from 'lucide-react';
+import React, { useCallback, useMemo, useState } from 'react';
+import { ArrowDown, ArrowUp, ArrowUpDown, Check, Copy, Download, Search } from 'lucide-react';
 import { copyTableToClipboard } from '@/src/utils/clipboardCopy';
 import { exportSingleSheetExcel, type ExcelColumnDef } from '@/src/utils/excelExport';
+import { useSpreadsheetCellCopy } from '@/src/utils/useSpreadsheetCellCopy';
 
 export interface TableColumn<T> {
   key: string;
@@ -25,6 +26,8 @@ interface DataTableProps<T> {
   defaultSortDir?: 'asc' | 'desc';
   exportFileName?: string;
   pageSize?: number;
+  maxBodyHeight?: string;
+  showAllByDefault?: boolean;
   headerExtra?: React.ReactNode;
 }
 
@@ -39,12 +42,14 @@ export function DataTable<T>({
   defaultSortDir = 'desc',
   exportFileName = 'instamart_table',
   pageSize = 25,
+  maxBodyHeight,
+  showAllByDefault = false,
   headerExtra,
 }: DataTableProps<T>) {
   const [query, setQuery] = useState('');
   const [sortKey, setSortKey] = useState<string>(defaultSortKey || columns[0]?.key || '');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>(defaultSortDir);
-  const [showAll, setShowAll] = useState(false);
+  const [showAll, setShowAll] = useState(showAllByDefault);
   const [copied, setCopied] = useState(false);
 
   const filtered = useMemo(() => {
@@ -74,7 +79,27 @@ export function DataTable<T>({
 
   const displayed = showAll ? sorted : sorted.slice(0, pageSize);
 
+  const getCellValue = useCallback(
+    (rowIdx: number, colIdx: number) => {
+      const row = displayed[rowIdx];
+      const col = columns[colIdx];
+      if (!row || !col) return '';
+      return col.exportValue(row);
+    },
+    [displayed, columns]
+  );
+
+  const {
+    containerRef,
+    handleCellClick,
+    isCellSelected,
+    clearSelection,
+    cellCopiedNotice,
+    selectionSummary,
+  } = useSpreadsheetCellCopy(getCellValue);
+
   const handleSort = (key: string) => {
+    clearSelection();
     if (sortKey === key) {
       setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
     } else {
@@ -110,10 +135,24 @@ export function DataTable<T>({
   };
 
   return (
-    <div className="bg-white border border-[#E2E8F0] rounded-lg overflow-hidden">
+    <div
+      ref={containerRef}
+      className="bg-white border border-[#E2E8F0] rounded-lg overflow-hidden"
+    >
       <div className="px-4 py-3 border-b border-[#E2E8F0] flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h4 className="text-sm font-bold text-[#1E3A8A]">{title}</h4>
+          <div className="flex items-center gap-2 flex-wrap">
+            <h4 className="text-sm font-bold text-[#1E3A8A]">{title}</h4>
+            {cellCopiedNotice ? (
+              <span className="px-2 py-0.5 text-[10.5px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded">
+                Copied selection
+              </span>
+            ) : selectionSummary ? (
+              <span className="px-2 py-0.5 text-[10.5px] font-medium text-[#1D4ED8] bg-blue-50 border border-blue-200 rounded">
+                {selectionSummary}
+              </span>
+            ) : null}
+          </div>
           {subtitle && <p className="text-xs text-slate-500 mt-0.5">{subtitle}</p>}
         </div>
 
@@ -126,7 +165,10 @@ export function DataTable<T>({
               <input
                 type="text"
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                onChange={(e) => {
+                  clearSelection();
+                  setQuery(e.target.value);
+                }}
                 placeholder={searchPlaceholder}
                 className="pl-7 pr-2.5 py-1 text-xs bg-[#F8FAFC] border border-[#E2E8F0] rounded-md text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-[#1D4ED8] w-44"
               />
@@ -160,9 +202,9 @@ export function DataTable<T>({
           No matching records for the active filter selection.
         </div>
       ) : (
-        <div className="overflow-x-auto custom-scrollbar">
+        <div className={`overflow-auto custom-scrollbar ${maxBodyHeight || ''}`}>
           <table className="w-full border-collapse text-[11.5px]">
-            <thead>
+            <thead className="sticky top-0 z-10 bg-[#F8FAFC] shadow-[0_1px_0_0_#E2E8F0]">
               <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0]">
                 {columns.map((col) => {
                   const isSorted = sortKey === col.key;
@@ -178,12 +220,21 @@ export function DataTable<T>({
                         <button
                           type="button"
                           onClick={() => handleSort(col.key)}
+                          title="Click to sort highest to lowest / toggle"
                           className={`inline-flex items-center gap-1 hover:text-[#1E3A8A] cursor-pointer ${
-                            isSorted ? 'text-[#1E3A8A]' : ''
+                            isSorted ? 'text-[#1E3A8A] font-bold' : ''
                           }`}
                         >
                           <span>{col.header}</span>
-                          <ArrowUpDown className="w-3 h-3 opacity-60" />
+                          {isSorted ? (
+                            sortDir === 'desc' ? (
+                              <ArrowDown className="w-3 h-3 text-[#1D4ED8]" />
+                            ) : (
+                              <ArrowUp className="w-3 h-3 text-[#1D4ED8]" />
+                            )
+                          ) : (
+                            <ArrowUpDown className="w-3 h-3 opacity-50" />
+                          )}
                         </button>
                       ) : (
                         col.header
@@ -194,18 +245,26 @@ export function DataTable<T>({
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E2E8F0]">
-              {displayed.map((row, idx) => (
-                <tr key={idx} className="hover:bg-blue-50/30 transition-colors">
-                  {columns.map((col) => (
-                    <td
-                      key={col.key}
-                      className={`px-2 py-1.5 align-middle whitespace-nowrap tabular-nums leading-4 ${
-                        col.align === 'right' ? 'text-right text-slate-800' : 'text-left text-slate-900'
-                      }`}
-                    >
-                      {col.renderCell(row)}
-                    </td>
-                  ))}
+              {displayed.map((row, rowIdx) => (
+                <tr key={rowIdx} className="hover:bg-blue-50/20 transition-colors">
+                  {columns.map((col, colIdx) => {
+                    const selected = isCellSelected(rowIdx, colIdx);
+                    return (
+                      <td
+                        key={col.key}
+                        onClick={(e) => handleCellClick(rowIdx, colIdx, e.shiftKey)}
+                        className={`px-2 py-1.5 align-middle whitespace-nowrap tabular-nums leading-4 cursor-cell transition-colors ${
+                          col.align === 'right' ? 'text-right text-slate-800' : 'text-left text-slate-900'
+                        } ${
+                          selected
+                            ? 'bg-blue-100/90 ring-1 ring-inset ring-[#1D4ED8] text-[#0F172A]'
+                            : 'hover:bg-sky-100/75'
+                        }`}
+                      >
+                        {col.renderCell(row)}
+                      </td>
+                    );
+                  })}
                 </tr>
               ))}
             </tbody>

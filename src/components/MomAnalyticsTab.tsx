@@ -235,6 +235,9 @@ export const MomAnalyticsTab: React.FC<MomAnalyticsTabProps> = ({
     },
   ];
 
+  const supportsOverallSales =
+    selectedDimension !== 'CAMPAIGN_NAME' && selectedDimension !== 'Ad Type Combined';
+
   const dimCols: TableColumn<DimensionSummaryRow>[] = [
     {
       key: 'dim',
@@ -278,15 +281,21 @@ export const MomAnalyticsTab: React.FC<MomAnalyticsTabProps> = ({
       exportValue: (r) => r.kpis.adSales,
       excelFormat: 'currency',
     },
-    {
-      key: 'overallSales',
-      header: 'Overall Sales',
-      align: 'right',
-      sortValue: (r) => r.kpis.overallSales,
-      renderCell: (r) => <span className="font-semibold text-slate-900">{fmtCurrency(r.kpis.overallSales)}</span>,
-      exportValue: (r) => r.kpis.overallSales,
-      excelFormat: 'currency',
-    },
+    ...(supportsOverallSales
+      ? [
+          {
+            key: 'overallSales',
+            header: 'Overall Sales',
+            align: 'right' as const,
+            sortValue: (r: DimensionSummaryRow) => r.kpis.overallSales,
+            renderCell: (r: DimensionSummaryRow) => (
+              <span className="font-semibold text-slate-900">{fmtCurrency(r.kpis.overallSales)}</span>
+            ),
+            exportValue: (r: DimensionSummaryRow) => r.kpis.overallSales,
+            excelFormat: 'currency' as const,
+          },
+        ]
+      : []),
     {
       key: 'roas',
       header: 'ROAS',
@@ -350,15 +359,19 @@ export const MomAnalyticsTab: React.FC<MomAnalyticsTabProps> = ({
       exportValue: (r) => r.kpis.acos,
       excelFormat: 'pct',
     },
-    {
-      key: 'tacos',
-      header: 'TACOS%',
-      align: 'right',
-      sortValue: (r) => r.kpis.tacos,
-      renderCell: (r) => fmtPct(r.kpis.tacos),
-      exportValue: (r) => r.kpis.tacos,
-      excelFormat: 'pct',
-    },
+    ...(supportsOverallSales
+      ? [
+          {
+            key: 'tacos',
+            header: 'TACOS%',
+            align: 'right' as const,
+            sortValue: (r: DimensionSummaryRow) => r.kpis.tacos,
+            renderCell: (r: DimensionSummaryRow) => fmtPct(r.kpis.tacos),
+            exportValue: (r: DimensionSummaryRow) => r.kpis.tacos,
+            excelFormat: 'pct' as const,
+          },
+        ]
+      : []),
     {
       key: 'orders',
       header: 'Orders',
@@ -464,7 +477,11 @@ export const MomAnalyticsTab: React.FC<MomAnalyticsTabProps> = ({
 
       <DataTable
         title={`${DIMENSION_OPTIONS.find((d) => d.key === selectedDimension)?.label} MoM Performance`}
-        subtitle="Metrics ordered: Impr, Spend, Ad GMV, Overall Sales, ROAS, CPC / CPM, Avg Rank & efficiency breakdown"
+        subtitle={
+          supportsOverallSales
+            ? 'Metrics ordered: Impr, Spend, Ad GMV, Overall Sales, ROAS, CPC / CPM, Avg Rank & efficiency breakdown'
+            : 'Ad-only metrics (Impr, Spend, Ad GMV, ROAS, CPC / CPM, Avg Rank) — Overall Sales cannot be backtracked to Campaigns or Ad Properties'
+        }
         data={dimensionRows}
         columns={dimCols}
         searchPlaceholder="Filter dimension..."

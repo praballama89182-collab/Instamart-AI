@@ -353,6 +353,7 @@ export interface InventorySummaryMetrics {
 
 export interface InventoryDimensionRow {
   name: string;
+  skuCode?: string;
   subLabel?: string;
   rowCount: number;
   skuCount: number;
@@ -378,6 +379,7 @@ export type InventoryForecastStatus =
 export interface InventoryForecastRow {
   key: string;
   name: string;
+  skuCode?: string;
   subLabel?: string;
   skuCount: number;
   facilityCount: number;
@@ -424,6 +426,8 @@ export interface GrowthMatrixItem {
   salesGrowthPct: number;
   currentSpend: number;
   overallSales?: number;
+  organicSales?: number;
+  organicSharePct?: number;
   tacos?: number;
   roas: number;
   salesSharePct: number;
@@ -433,4 +437,6 @@ export interface GrowthMatrixItem {
   cpc?: number;
   cpm?: number;
   avgRank: number | null;
+  isStrongOverallWeakAds?: boolean;
+  diagnosticNote?: string;
 }
