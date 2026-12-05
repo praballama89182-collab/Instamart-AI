@@ -1,0 +1,6 @@
+{
+  "name": "Instamart AI Merger",
+  "description": "Swiggy Instamart Ad, Sales & Inventory Analytics — merge up to 5 Ad reports, 5 Sales reports, and 1 Inventory snapshot with multi-tab analytics and ExcelJS export.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

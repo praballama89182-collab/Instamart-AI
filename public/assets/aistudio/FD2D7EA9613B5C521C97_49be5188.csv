@@ -1,0 +1,164 @@
+StorageType,FacilityName,City,SkuCode,SkuDescription,L1,L2,ShelfLifeDays,BusinessCategory,DaysOnHand,PotentialGmvLoss,OpenPos,OpenPoQuantity,WarehouseQtyAvailable
+Ambient,HYD IM2,HYDERABAD,352158,Kratos K21 Ring Light With Stand - 12 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[],0,2
+Ambient,MUM FC22,MUMBAI,352158,Kratos K21 Ring Light With Stand - 12 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[],0,90
+Ambient,PUN DELHIVERY,PUNE,352158,Kratos K21 Ring Light With Stand - 12 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[],0,13
+Ambient,NOI IM1,NOIDA,352158,Kratos K21 Ring Light With Stand - 12 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,34,7347.55,[],0,12
+Ambient,DLHY GGNFC5,GURGAON,352158,Kratos K21 Ring Light With Stand - 12 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,950,419.86,[],0,19
+Ambient,GOA IM1,CENTRAL GOA,352158,Kratos K21 Ring Light With Stand - 12 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[],0,32
+Ambient,DLHY GGNFC9,DELHI,352158,Kratos K21 Ring Light With Stand - 12 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,100,209.93,[],0,1
+Ambient,CBE IM1 TEMP,COIMBATORE,352158,Kratos K21 Ring Light With Stand - 12 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[],0,1
+Ambient,CHE AMB IM2,CHENNAI,352158,Kratos K21 Ring Light With Stand - 12 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,31,4618.46,[],0,7
+Ambient,KOC IM1,KOCHI,352158,Kratos K21 Ring Light With Stand - 12 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[],0,0
+Ambient,KOLKATA ECOM,KOLKATA,352158,Kratos K21 Ring Light With Stand - 12 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,700,209.93,[],0,7
+Ambient,KOL IM2,KOLKATA,352158,Kratos K21 Ring Light With Stand - 12 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[],0,39
+Ambient,LKO IM1,LUCKNOW,352158,Kratos K21 Ring Light With Stand - 12 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[],0,10
+Ambient,LKO IM3,LUCKNOW,352158,Kratos K21 Ring Light With Stand - 12 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[],0,2
+Ambient,BLR IM1,BANGALORE,352158,Kratos K21 Ring Light With Stand - 12 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,3000,209.93,[],0,30
+Ambient,BLR ECOM2,BANGALORE,352158,Kratos K21 Ring Light With Stand - 12 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[],0,14
+Ambient,VIZ IM1,VIZAG,352158,Kratos K21 Ring Light With Stand - 12 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[],0,13
+Ambient,HYD IM1,HYDERABAD,382009,"Kratos K1 Selfie Stick with Tripod - 70 Cms Long, With Bluetooth Remote 1.0 unit",Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[],0,1
+Ambient,MUM FC22,MUMBAI,382009,"Kratos K1 Selfie Stick with Tripod - 70 Cms Long, With Bluetooth Remote 1.0 unit",Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[],0,1
+Ambient,CHE AMB IM2,CHENNAI,382009,"Kratos K1 Selfie Stick with Tripod - 70 Cms Long, With Bluetooth Remote 1.0 unit",Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[],0,41
+Ambient,KOL IM2,KOLKATA,382009,"Kratos K1 Selfie Stick with Tripod - 70 Cms Long, With Bluetooth Remote 1.0 unit",Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[],0,43
+Ambient,BLR IM4,BANGALORE,382009,"Kratos K1 Selfie Stick with Tripod - 70 Cms Long, With Bluetooth Remote 1.0 unit",Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[],0,1
+Ambient,BLR ECOM2,BANGALORE,382009,"Kratos K1 Selfie Stick with Tripod - 70 Cms Long, With Bluetooth Remote 1.0 unit",Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[],0,2
+Ambient,AHM DELHIVERY,AHMEDABAD,415050,Kratos K20 Ring Light With Stand - 10 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[],0,0
+Ambient,HYD IM2,HYDERABAD,415050,Kratos K20 Ring Light With Stand - 10 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,0,335.86,[],0,0
+Ambient,MUM FC22,MUMBAI,415050,Kratos K20 Ring Light With Stand - 10 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,0,18136.44,[],0,0
+Ambient,DLHY GGNFC5,GURGAON,415050,Kratos K20 Ring Light With Stand - 10 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,0,1343.44,[],0,0
+Ambient,DLHY GGNFC9,DELHI,415050,Kratos K20 Ring Light With Stand - 10 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,12,1343.44,[],0,1
+Ambient,CBE ECOM,COIMBATORE,415050,Kratos K20 Ring Light With Stand - 10 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,0,335.86,[],0,0
+Ambient,CHN ECOM,CHENNAI,415050,Kratos K20 Ring Light With Stand - 10 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[],0,0
+Ambient,CHE AMB IM2,CHENNAI,415050,Kratos K20 Ring Light With Stand - 10 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,25,4534.11,[],0,7
+Ambient,KOLKATA ECOM,KOLKATA,415050,Kratos K20 Ring Light With Stand - 10 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,0,167.93,[],0,0
+Ambient,KOL IM2,KOLKATA,415050,Kratos K20 Ring Light With Stand - 10 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[],0,2
+Ambient,LKO IM1,LUCKNOW,415050,Kratos K20 Ring Light With Stand - 10 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,0,167.93,[],0,0
+Ambient,CHD ECOM,CHANDIGARH,415050,Kratos K20 Ring Light With Stand - 10 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,0,167.93,[],0,0
+Ambient,CHD IM2,CHANDIGARH,415050,Kratos K20 Ring Light With Stand - 10 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[],0,0
+Ambient,VIZ IM1,VIZAG,415050,Kratos K20 Ring Light With Stand - 10 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,0,167.93,[],0,0
+Ambient,AHM DELHIVERY,AHMEDABAD,458282,Kratos RL12 Ring Light Without Stand - 12 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,350,153.86,[],0,7
+Ambient,HYD IM2,HYDERABAD,458282,Kratos RL12 Ring Light Without Stand - 12 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[],0,2
+Ambient,HYD IM1,HYDERABAD,458282,Kratos RL12 Ring Light Without Stand - 12 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[],0,2
+Ambient,MUM IM3,MUMBAI,458282,Kratos RL12 Ring Light Without Stand - 12 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[],0,5
+Ambient,MUM FC22,MUMBAI,458282,Kratos RL12 Ring Light Without Stand - 12 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,292,1000.09,[],0,38
+Ambient,HYD IM5,HYDERABAD,458282,Kratos RL12 Ring Light Without Stand - 12 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[],0,1
+Ambient,PUN DELHIVERY,PUNE,458282,Kratos RL12 Ring Light Without Stand - 12 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,27,846.23,[],0,3
+Ambient,NOI IM1,NOIDA,458282,Kratos RL12 Ring Light Without Stand - 12 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,375,307.72,[],0,15
+Ambient,AMD IM3,AHMEDABAD,458282,Kratos RL12 Ring Light Without Stand - 12 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[],0,10
+Ambient,DLHY GGNFC5,GURGAON,458282,Kratos RL12 Ring Light Without Stand - 12 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,650,153.86,[],0,13
+Ambient,GOA IM1,CENTRAL GOA,458282,Kratos RL12 Ring Light Without Stand - 12 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[],0,12
+Ambient,DLHY GGNFC9,DELHI,458282,Kratos RL12 Ring Light Without Stand - 12 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[],0,14
+Ambient,GAU IM1,GUWAHATI,458282,Kratos RL12 Ring Light Without Stand - 12 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[],0,8
+Ambient,CBE IM3,COIMBATORE,458282,Kratos RL12 Ring Light Without Stand - 12 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[],0,3
+Ambient,CHN ECOM,CHENNAI,458282,Kratos RL12 Ring Light Without Stand - 12 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[],0,5
+Ambient,CBE IM1 TEMP,COIMBATORE,458282,Kratos RL12 Ring Light Without Stand - 12 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[],0,3
+Ambient,CHE AMB IM2,CHENNAI,458282,Kratos RL12 Ring Light Without Stand - 12 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[],0,3
+Ambient,JAI IM1,JAIPUR,458282,Kratos RL12 Ring Light Without Stand - 12 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[],0,4
+Ambient,KOC IM2,KOCHI,458282,Kratos RL12 Ring Light Without Stand - 12 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[],0,1
+Ambient,KOC IM1,KOCHI,458282,Kratos RL12 Ring Light Without Stand - 12 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[],0,3
+Ambient,KOLKATA ECOM,KOLKATA,458282,Kratos RL12 Ring Light Without Stand - 12 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,400,76.93,[],0,4
+Ambient,KOL IM2,KOLKATA,458282,Kratos RL12 Ring Light Without Stand - 12 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[],0,5
+Ambient,LKO IM3,LUCKNOW,458282,Kratos RL12 Ring Light Without Stand - 12 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[],0,6
+Ambient,BLR IM4,BANGALORE,458282,Kratos RL12 Ring Light Without Stand - 12 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[],0,1
+Ambient,BLR IM1,BANGALORE,458282,Kratos RL12 Ring Light Without Stand - 12 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,714,538.51,[],0,50
+,BLR DHL,BANGALORE_2,458282,Kratos RL12 Ring Light Without Stand - 12 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Non Food,80,0,[],0,4
+Ambient,BLR ECOM2,BANGALORE,458282,Kratos RL12 Ring Light Without Stand - 12 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[],0,22
+Ambient,CHD ECOM,CHANDIGARH,458282,Kratos RL12 Ring Light Without Stand - 12 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[],0,28
+Ambient,CHD IM2,CHANDIGARH,458282,Kratos RL12 Ring Light Without Stand - 12 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[],0,1
+Ambient,VIZ IM1,VIZAG,458282,Kratos RL12 Ring Light Without Stand - 12 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[],0,17
+Ambient,AHM DELHIVERY,AHMEDABAD,555618,Kratos RL10 Ring Light Without Stand - 10 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[],0,7
+Ambient,HYD IM2,HYDERABAD,555618,Kratos RL10 Ring Light Without Stand - 10 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,333,209.79,[],0,10
+Ambient,HYD IM1,HYDERABAD,555618,Kratos RL10 Ring Light Without Stand - 10 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,142,489.51,[],0,10
+Ambient,MUM IM3,MUMBAI,555618,Kratos RL10 Ring Light Without Stand - 10 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,650,139.86,[],0,13
+Ambient,MUM IM1,MUMBAI,555618,Kratos RL10 Ring Light Without Stand - 10 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[],0,3
+Ambient,MUM FC22,MUMBAI,555618,Kratos RL10 Ring Light Without Stand - 10 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,44,1748.25,[],0,11
+Ambient,HYD IM5,HYDERABAD,555618,Kratos RL10 Ring Light Without Stand - 10 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[],0,2
+Ambient,PUNE IM2 TEMP,PUNE,555618,Kratos RL10 Ring Light Without Stand - 10 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[],0,3
+Ambient,PUN DELHIVERY,PUNE,555618,Kratos RL10 Ring Light Without Stand - 10 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[],0,9
+Ambient,NOI IM1,NOIDA,555618,Kratos RL10 Ring Light Without Stand - 10 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,23,1188.81,[],0,4
+Ambient,AMD IM3,AHMEDABAD,555618,Kratos RL10 Ring Light Without Stand - 10 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[],0,2
+Ambient,DLHY GGNFC5,GURGAON,555618,Kratos RL10 Ring Light Without Stand - 10 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[],0,3
+Ambient,GOA IM1,CENTRAL GOA,555618,Kratos RL10 Ring Light Without Stand - 10 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[],0,25
+Ambient,DLHY GGNFC9,DELHI,555618,Kratos RL10 Ring Light Without Stand - 10 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[],0,4
+Ambient,GAU IM1,GUWAHATI,555618,Kratos RL10 Ring Light Without Stand - 10 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[],0,5
+Ambient,CHN ECOM,CHENNAI,555618,Kratos RL10 Ring Light Without Stand - 10 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[],0,1
+Ambient,CBE IM1 TEMP,COIMBATORE,555618,Kratos RL10 Ring Light Without Stand - 10 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[],0,2
+Ambient,CHE AMB IM2,CHENNAI,555618,Kratos RL10 Ring Light Without Stand - 10 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,72,2307.69,[],0,24
+Ambient,JAI IM1,JAIPUR,555618,Kratos RL10 Ring Light Without Stand - 10 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[],0,3
+Ambient,KOLKATA ECOM,KOLKATA,555618,Kratos RL10 Ring Light Without Stand - 10 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,100,69.93,[],0,1
+Ambient,KOL IM2,KOLKATA,555618,Kratos RL10 Ring Light Without Stand - 10 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[],0,43
+Ambient,LKO IM3,LUCKNOW,555618,Kratos RL10 Ring Light Without Stand - 10 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[],0,2
+Ambient,BLR IM4,BANGALORE,555618,Kratos RL10 Ring Light Without Stand - 10 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[],0,1
+Ambient,BLR IM1,BANGALORE,555618,Kratos RL10 Ring Light Without Stand - 10 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,1800,209.79,[],0,54
+Ambient,BLR ECOM2,BANGALORE,555618,Kratos RL10 Ring Light Without Stand - 10 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[],0,5
+Ambient,CHD ECOM,CHANDIGARH,555618,Kratos RL10 Ring Light Without Stand - 10 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[],0,2
+Ambient,VIZ IM1,VIZAG,555618,Kratos RL10 Ring Light Without Stand - 10 Inches 1.0 unit,Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[],0,7
+Ambient,AHM DELHIVERY,AHMEDABAD,704307,"Kratos K2 Selfie Stick with Tripod - 70 Cms Long, With Detachable Light and Bluetooth Remote 1.0 unit",Electronics and Appliances,Phone Accessories,2000,Electricals,100,139.93,[],0,1
+Ambient,HYD IM2,HYDERABAD,704307,"Kratos K2 Selfie Stick with Tripod - 70 Cms Long, With Detachable Light and Bluetooth Remote 1.0 unit",Electronics and Appliances,Phone Accessories,2000,Electricals,50,559.72,[],0,2
+Ambient,HYD IM1,HYDERABAD,704307,"Kratos K2 Selfie Stick with Tripod - 70 Cms Long, With Detachable Light and Bluetooth Remote 1.0 unit",Electronics and Appliances,Phone Accessories,2000,Electricals,20,699.65,[],0,1
+Ambient,MUM IM3,MUMBAI,704307,"Kratos K2 Selfie Stick with Tripod - 70 Cms Long, With Detachable Light and Bluetooth Remote 1.0 unit",Electronics and Appliances,Phone Accessories,2000,Electricals,50,559.72,[],0,2
+Ambient,MUM FC22,MUMBAI,704307,"Kratos K2 Selfie Stick with Tripod - 70 Cms Long, With Detachable Light and Bluetooth Remote 1.0 unit",Electronics and Appliances,Phone Accessories,2000,Electricals,422,1259.37,[],0,38
+Ambient,PUN DELHIVERY,PUNE,704307,"Kratos K2 Selfie Stick with Tripod - 70 Cms Long, With Detachable Light and Bluetooth Remote 1.0 unit",Electronics and Appliances,Phone Accessories,2000,Electricals,1600,279.86,[],0,32
+Ambient,NOI IM1,NOIDA,704307,"Kratos K2 Selfie Stick with Tripod - 70 Cms Long, With Detachable Light and Bluetooth Remote 1.0 unit",Electronics and Appliances,Phone Accessories,2000,Electricals,73,2658.67,[],0,14
+Ambient,DLHY GGNFC5,GURGAON,704307,"Kratos K2 Selfie Stick with Tripod - 70 Cms Long, With Detachable Light and Bluetooth Remote 1.0 unit",Electronics and Appliances,Phone Accessories,2000,Electricals,300,139.93,[],0,3
+Ambient,GOA IM1,CENTRAL GOA,704307,"Kratos K2 Selfie Stick with Tripod - 70 Cms Long, With Detachable Light and Bluetooth Remote 1.0 unit",Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[],0,39
+Ambient,DLHY GGNFC9,DELHI,704307,"Kratos K2 Selfie Stick with Tripod - 70 Cms Long, With Detachable Light and Bluetooth Remote 1.0 unit",Electronics and Appliances,Phone Accessories,2000,Electricals,200,139.93,[],0,2
+Ambient,GAU IM1,GUWAHATI,704307,"Kratos K2 Selfie Stick with Tripod - 70 Cms Long, With Detachable Light and Bluetooth Remote 1.0 unit",Electronics and Appliances,Phone Accessories,2000,Electricals,700,0,[],0,7
+Ambient,CHE AMB IM2,CHENNAI,704307,"Kratos K2 Selfie Stick with Tripod - 70 Cms Long, With Detachable Light and Bluetooth Remote 1.0 unit",Electronics and Appliances,Phone Accessories,2000,Electricals,89,6856.57,[],0,44
+Ambient,KOC IM1,KOCHI,704307,"Kratos K2 Selfie Stick with Tripod - 70 Cms Long, With Detachable Light and Bluetooth Remote 1.0 unit",Electronics and Appliances,Phone Accessories,2000,Electricals,50,559.72,[],0,2
+Ambient,KOLKATA ECOM,KOLKATA,704307,"Kratos K2 Selfie Stick with Tripod - 70 Cms Long, With Detachable Light and Bluetooth Remote 1.0 unit",Electronics and Appliances,Phone Accessories,2000,Electricals,100,139.93,[],0,1
+Ambient,KOL IM2,KOLKATA,704307,"Kratos K2 Selfie Stick with Tripod - 70 Cms Long, With Detachable Light and Bluetooth Remote 1.0 unit",Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[],0,3
+Ambient,LKO IM1,LUCKNOW,704307,"Kratos K2 Selfie Stick with Tripod - 70 Cms Long, With Detachable Light and Bluetooth Remote 1.0 unit",Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[],0,12
+Ambient,LKO IM3,LUCKNOW,704307,"Kratos K2 Selfie Stick with Tripod - 70 Cms Long, With Detachable Light and Bluetooth Remote 1.0 unit",Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[],0,12
+Ambient,BLR IM4,BANGALORE,704307,"Kratos K2 Selfie Stick with Tripod - 70 Cms Long, With Detachable Light and Bluetooth Remote 1.0 unit",Electronics and Appliances,Phone Accessories,2000,Electricals,5,2798.6,[],0,1
+Ambient,BLR IM1,BANGALORE,704307,"Kratos K2 Selfie Stick with Tripod - 70 Cms Long, With Detachable Light and Bluetooth Remote 1.0 unit",Electronics and Appliances,Phone Accessories,2000,Electricals,750,1399.3,[],0,75
+,BLR DHL,BANGALORE_2,704307,"Kratos K2 Selfie Stick with Tripod - 70 Cms Long, With Detachable Light and Bluetooth Remote 1.0 unit",Electronics and Appliances,Phone Accessories,2000,Non Food,9,0,[],0,1
+Ambient,BLR ECOM2,BANGALORE,704307,"Kratos K2 Selfie Stick with Tripod - 70 Cms Long, With Detachable Light and Bluetooth Remote 1.0 unit",Electronics and Appliances,Phone Accessories,2000,Electricals,27,5177.41,[],0,10
+Ambient,NAG IM1,NAGPUR,704307,"Kratos K2 Selfie Stick with Tripod - 70 Cms Long, With Detachable Light and Bluetooth Remote 1.0 unit",Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[],0,1
+Ambient,CHD ECOM,CHANDIGARH,704307,"Kratos K2 Selfie Stick with Tripod - 70 Cms Long, With Detachable Light and Bluetooth Remote 1.0 unit",Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[],0,23
+Ambient,CHD IM2,CHANDIGARH,704307,"Kratos K2 Selfie Stick with Tripod - 70 Cms Long, With Detachable Light and Bluetooth Remote 1.0 unit",Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[],0,5
+Ambient,VIZ IM1,VIZAG,704307,"Kratos K2 Selfie Stick with Tripod - 70 Cms Long, With Detachable Light and Bluetooth Remote 1.0 unit",Electronics and Appliances,Phone Accessories,2000,Electricals,600,139.93,[],0,6
+Ambient,AHM DELHIVERY,AHMEDABAD,781534,"Kratos K5 Selfie Stick with Tripod - 64 Inches Long, Stable Base and 360 Deg Rotatable Handle with Bluetooth Remote 1.0 unit",Electronics and Appliances,Phone Accessories,2000,Electricals,4400,349.93,[],0,44
+Ambient,HYD IM2,HYDERABAD,781534,"Kratos K5 Selfie Stick with Tripod - 64 Inches Long, Stable Base and 360 Deg Rotatable Handle with Bluetooth Remote 1.0 unit",Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[],0,26
+Ambient,MUM IM3,MUMBAI,781534,"Kratos K5 Selfie Stick with Tripod - 64 Inches Long, Stable Base and 360 Deg Rotatable Handle with Bluetooth Remote 1.0 unit",Electronics and Appliances,Phone Accessories,2000,Electricals,50,699.86,[],0,1
+Ambient,MUM IM1,MUMBAI,781534,"Kratos K5 Selfie Stick with Tripod - 64 Inches Long, Stable Base and 360 Deg Rotatable Handle with Bluetooth Remote 1.0 unit",Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[],0,3
+Ambient,MUM FC22,MUMBAI,781534,"Kratos K5 Selfie Stick with Tripod - 64 Inches Long, Stable Base and 360 Deg Rotatable Handle with Bluetooth Remote 1.0 unit",Electronics and Appliances,Phone Accessories,2000,Electricals,50,10497.9,[],0,15
+Ambient,NOI IM1,NOIDA,781534,"Kratos K5 Selfie Stick with Tripod - 64 Inches Long, Stable Base and 360 Deg Rotatable Handle with Bluetooth Remote 1.0 unit",Electronics and Appliances,Phone Accessories,2000,Electricals,27,24145.17,[],0,19
+Ambient,DLHY GGNFC5,GURGAON,781534,"Kratos K5 Selfie Stick with Tripod - 64 Inches Long, Stable Base and 360 Deg Rotatable Handle with Bluetooth Remote 1.0 unit",Electronics and Appliances,Phone Accessories,2000,Electricals,233,1049.79,[],0,7
+Ambient,DLHY GGNFC9,DELHI,781534,"Kratos K5 Selfie Stick with Tripod - 64 Inches Long, Stable Base and 360 Deg Rotatable Handle with Bluetooth Remote 1.0 unit",Electronics and Appliances,Phone Accessories,2000,Electricals,0,349.93,[],0,0
+Ambient,GAU IM1,GUWAHATI,781534,"Kratos K5 Selfie Stick with Tripod - 64 Inches Long, Stable Base and 360 Deg Rotatable Handle with Bluetooth Remote 1.0 unit",Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[],0,3
+Ambient,CBE IM3,COIMBATORE,781534,"Kratos K5 Selfie Stick with Tripod - 64 Inches Long, Stable Base and 360 Deg Rotatable Handle with Bluetooth Remote 1.0 unit",Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[],0,1
+Ambient,CHN ECOM,CHENNAI,781534,"Kratos K5 Selfie Stick with Tripod - 64 Inches Long, Stable Base and 360 Deg Rotatable Handle with Bluetooth Remote 1.0 unit",Electronics and Appliances,Phone Accessories,2000,Electricals,20,1749.65,[],0,1
+Ambient,CHE AMB IM2,CHENNAI,781534,"Kratos K5 Selfie Stick with Tripod - 64 Inches Long, Stable Base and 360 Deg Rotatable Handle with Bluetooth Remote 1.0 unit",Electronics and Appliances,Phone Accessories,2000,Electricals,37,2799.44,[],0,3
+Ambient,JAI IM1,JAIPUR,781534,"Kratos K5 Selfie Stick with Tripod - 64 Inches Long, Stable Base and 360 Deg Rotatable Handle with Bluetooth Remote 1.0 unit",Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[],0,10
+Ambient,KOC IM1,KOCHI,781534,"Kratos K5 Selfie Stick with Tripod - 64 Inches Long, Stable Base and 360 Deg Rotatable Handle with Bluetooth Remote 1.0 unit",Electronics and Appliances,Phone Accessories,2000,Electricals,2150,699.86,[],0,43
+Ambient,KOL IM2,KOLKATA,781534,"Kratos K5 Selfie Stick with Tripod - 64 Inches Long, Stable Base and 360 Deg Rotatable Handle with Bluetooth Remote 1.0 unit",Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[],0,46
+Ambient,LKO IM1,LUCKNOW,781534,"Kratos K5 Selfie Stick with Tripod - 64 Inches Long, Stable Base and 360 Deg Rotatable Handle with Bluetooth Remote 1.0 unit",Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[],0,50
+Ambient,BLR IM4,BANGALORE,781534,"Kratos K5 Selfie Stick with Tripod - 64 Inches Long, Stable Base and 360 Deg Rotatable Handle with Bluetooth Remote 1.0 unit",Electronics and Appliances,Phone Accessories,2000,Electricals,50,1399.72,[],0,2
+Ambient,BLR IM1,BANGALORE,781534,"Kratos K5 Selfie Stick with Tripod - 64 Inches Long, Stable Base and 360 Deg Rotatable Handle with Bluetooth Remote 1.0 unit",Electronics and Appliances,Phone Accessories,2000,Electricals,40,6998.6,[],0,8
+,BLR DHL,BANGALORE_2,781534,"Kratos K5 Selfie Stick with Tripod - 64 Inches Long, Stable Base and 360 Deg Rotatable Handle with Bluetooth Remote 1.0 unit",Electronics and Appliances,Phone Accessories,2000,Non Food,85,0,[],0,6
+Ambient,BLR ECOM2,BANGALORE,781534,"Kratos K5 Selfie Stick with Tripod - 64 Inches Long, Stable Base and 360 Deg Rotatable Handle with Bluetooth Remote 1.0 unit",Electronics and Appliances,Phone Accessories,2000,Electricals,30,3499.3,[],0,3
+Ambient,CHD ECOM,CHANDIGARH,781534,"Kratos K5 Selfie Stick with Tripod - 64 Inches Long, Stable Base and 360 Deg Rotatable Handle with Bluetooth Remote 1.0 unit",Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[],0,50
+Ambient,VIZ IM1,VIZAG,781534,"Kratos K5 Selfie Stick with Tripod - 64 Inches Long, Stable Base and 360 Deg Rotatable Handle with Bluetooth Remote 1.0 unit",Electronics and Appliances,Phone Accessories,2000,Electricals,800,209.93,[],0,8
+Ambient,AHM DELHIVERY,AHMEDABAD,946492,"Kratos K9 Selfie Stick with Tripod - 170 Cm Long, With Bluetooth Remote 1.0 unit",Electronics and Appliances,Phone Accessories,2000,Electricals,0,377.86,[CADPO242698],24,0
+Ambient,HYD IM2,HYDERABAD,946492,"Kratos K9 Selfie Stick with Tripod - 170 Cm Long, With Bluetooth Remote 1.0 unit",Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[CHCPO404140],16,0
+Ambient,HYD IM1,HYDERABAD,946492,"Kratos K9 Selfie Stick with Tripod - 170 Cm Long, With Bluetooth Remote 1.0 unit",Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[CHMPO354709],3,0
+Ambient,MUM IM3,MUMBAI,946492,"Kratos K9 Selfie Stick with Tripod - 170 Cm Long, With Bluetooth Remote 1.0 unit",Electronics and Appliances,Phone Accessories,2000,Electricals,0,12847.24,[CI3PO116218],43,0
+Ambient,MUM FC22,MUMBAI,946492,"Kratos K9 Selfie Stick with Tripod - 170 Cm Long, With Bluetooth Remote 1.0 unit",Electronics and Appliances,Phone Accessories,2000,Electricals,0,26828.06,[],0,1
+Ambient,HYD IM5,HYDERABAD,946492,"Kratos K9 Selfie Stick with Tripod - 170 Cm Long, With Bluetooth Remote 1.0 unit",Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[],0,0
+Ambient,NOI IM1,NOIDA,946492,"Kratos K9 Selfie Stick with Tripod - 170 Cm Long, With Bluetooth Remote 1.0 unit",Electronics and Appliances,Phone Accessories,2000,Electricals,0,8879.71,[ETPPO132025],24,0
+Ambient,DLHY GGNFC5,GURGAON,946492,"Kratos K9 Selfie Stick with Tripod - 170 Cm Long, With Bluetooth Remote 1.0 unit",Electronics and Appliances,Phone Accessories,2000,Electricals,200,188.93,[FC5PO470421],21,2
+Ambient,GOA IM1,CENTRAL GOA,946492,"Kratos K9 Selfie Stick with Tripod - 170 Cm Long, With Bluetooth Remote 1.0 unit",Electronics and Appliances,Phone Accessories,2000,Electricals,0,188.93,[GCAPO97626],8,0
+Ambient,DLHY GGNFC9,DELHI,946492,"Kratos K9 Selfie Stick with Tripod - 170 Cm Long, With Bluetooth Remote 1.0 unit",Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[GGNPO418125],12,0
+Ambient,GAU IM1,GUWAHATI,946492,"Kratos K9 Selfie Stick with Tripod - 170 Cm Long, With Bluetooth Remote 1.0 unit",Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[],0,0
+Ambient,CBE ECOM,COIMBATORE,946492,"Kratos K9 Selfie Stick with Tripod - 170 Cm Long, With Bluetooth Remote 1.0 unit",Electronics and Appliances,Phone Accessories,2000,Electricals,0,566.79,[JCEPO209875],34,0
+Ambient,CHN ECOM,CHENNAI,946492,"Kratos K9 Selfie Stick with Tripod - 170 Cm Long, With Bluetooth Remote 1.0 unit",Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[],0,1
+Ambient,CHE AMB IM2,CHENNAI,946492,"Kratos K9 Selfie Stick with Tripod - 170 Cm Long, With Bluetooth Remote 1.0 unit",Electronics and Appliances,Phone Accessories,2000,Electricals,10,24183.04,[JN2PO157224],35,13
+Ambient,KOC IM1,KOCHI,946492,"Kratos K9 Selfie Stick with Tripod - 170 Cm Long, With Bluetooth Remote 1.0 unit",Electronics and Appliances,Phone Accessories,2000,Electricals,0,23049.46,[KOCPO168321],32,0
+Ambient,KOLKATA ECOM,KOLKATA,946492,"Kratos K9 Selfie Stick with Tripod - 170 Cm Long, With Bluetooth Remote 1.0 unit",Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[KOWPO316956],35,0
+Ambient,KOL IM2,KOLKATA,946492,"Kratos K9 Selfie Stick with Tripod - 170 Cm Long, With Bluetooth Remote 1.0 unit",Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[],0,1
+Ambient,BLR IM4,BANGALORE,946492,"Kratos K9 Selfie Stick with Tripod - 170 Cm Long, With Bluetooth Remote 1.0 unit",Electronics and Appliances,Phone Accessories,2000,Electricals,0,188.93,[],0,0
+,BLR DHL,BANGALORE_2,946492,"Kratos K9 Selfie Stick with Tripod - 170 Cm Long, With Bluetooth Remote 1.0 unit",Electronics and Appliances,Phone Accessories,2000,Non Food,0,0,[],0,0
+Ambient,CHD ECOM,CHANDIGARH,946492,"Kratos K9 Selfie Stick with Tripod - 170 Cm Long, With Bluetooth Remote 1.0 unit",Electronics and Appliances,Phone Accessories,2000,Electricals,0,3022.88,[PCHPO246208],21,0
+Ambient,CHD IM2,CHANDIGARH,946492,"Kratos K9 Selfie Stick with Tripod - 170 Cm Long, With Bluetooth Remote 1.0 unit",Electronics and Appliances,Phone Accessories,2000,Electricals,365,0,[],0,0
+Ambient,VIZ IM1,VIZAG,946492,"Kratos K9 Selfie Stick with Tripod - 170 Cm Long, With Bluetooth Remote 1.0 unit",Electronics and Appliances,Phone Accessories,2000,Electricals,100,188.93,[VIAPO116877],19,1

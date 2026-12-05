@@ -1,0 +1,45 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --canvas-bg: #F8FAFC;
+    --surface-bg: #FFFFFF;
+    --navy-primary: #1E3A8A;
+    --cobalt-primary: #1D4ED8;
+    --sky-accent: #0284C7;
+    --teal-accent: #0891B2;
+    --border-hairline: #E2E8F0;
+  }
+
+  html,
+  body {
+    background-color: #F8FAFC;
+    color: #0F172A;
+    font-family: Arial, Helvetica, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle custom scrollbars for dense analytics tables */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: #F1F5F9;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: #CBD5E1;
+  border-radius: 4px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #94A3B8;
+}
