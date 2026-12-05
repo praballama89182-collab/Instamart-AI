@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { Download } from 'lucide-react';
 import type { AdRow, AttributionMode, MonthDescriptor, SalesRow } from '@/src/types/instamart';
 import {
   buildDailySeries,
@@ -8,6 +9,7 @@ import {
   filterAdRows,
   filterSalesRows,
 } from '@/src/analytics/analytics';
+import { exportTrendsWorkbook } from '@/src/utils/excelExport';
 import { fmtCurrency, fmtDecimal2, fmtInt, fmtPct, fmtRank, resolveCpcOrCpm } from '@/src/utils/formatters';
 import { LocalPeriodFilterBar } from '@/src/components/LocalPeriodFilterBar';
 import { BarTrendChart } from '@/src/components/BarTrendChart';
@@ -36,6 +38,7 @@ export const TrendsTab: React.FC<TrendsTabProps> = ({
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [granularity, setGranularity] = useState<TrendGranularity>('daily');
+  const [isExporting, setIsExporting] = useState(false);
 
   React.useEffect(() => {
     setLocalMonths([globalMonth]);
@@ -66,6 +69,22 @@ export const TrendsTab: React.FC<TrendsTabProps> = ({
     () => buildMtdDayComparison(adRows, salesRows, monthsAsc, attributionMode),
     [adRows, salesRows, monthsAsc, attributionMode]
   );
+
+  const handleExportTab = async () => {
+    setIsExporting(true);
+    try {
+      await exportTrendsWorkbook({
+        adRows: filteredAds,
+        salesRows: filteredSales,
+        allAdRows: adRows,
+        allSalesRows: salesRows,
+        monthsAsc,
+        mode: attributionMode,
+      });
+    } finally {
+      setIsExporting(false);
+    }
+  };
 
   const chartPoints = useMemo(() => {
     if (granularity === 'weekly') {
@@ -123,8 +142,17 @@ export const TrendsTab: React.FC<TrendsTabProps> = ({
       excelFormat: 'text',
     },
     {
+      key: 'impr',
+      header: 'Impr',
+      align: 'right',
+      sortValue: (r) => r.impressions,
+      renderCell: (r) => fmtInt(r.impressions),
+      exportValue: (r) => r.impressions,
+      excelFormat: 'int',
+    },
+    {
       key: 'spend',
-      header: 'Ad Spend',
+      header: 'Spend',
       align: 'right',
       sortValue: (r) => r.adSpend,
       renderCell: (r) => fmtCurrency(r.adSpend),
@@ -145,7 +173,7 @@ export const TrendsTab: React.FC<TrendsTabProps> = ({
       header: 'Overall Sales',
       align: 'right',
       sortValue: (r) => r.overallSales,
-      renderCell: (r) => fmtCurrency(r.overallSales),
+      renderCell: (r) => <span className="font-semibold text-slate-900">{fmtCurrency(r.overallSales)}</span>,
       exportValue: (r) => r.overallSales,
       excelFormat: 'currency',
     },
@@ -157,42 +185,6 @@ export const TrendsTab: React.FC<TrendsTabProps> = ({
       renderCell: (r) => <span className="font-semibold text-[#1E3A8A]">{fmtDecimal2(r.roas)}x</span>,
       exportValue: (r) => r.roas,
       excelFormat: 'decimal2',
-    },
-    {
-      key: 'acos',
-      header: 'ACOS %',
-      align: 'right',
-      sortValue: (r) => r.acos,
-      renderCell: (r) => fmtPct(r.acos),
-      exportValue: (r) => r.acos,
-      excelFormat: 'pct',
-    },
-    {
-      key: 'tacos',
-      header: 'TACOS %',
-      align: 'right',
-      sortValue: (r) => r.tacos,
-      renderCell: (r) => fmtPct(r.tacos),
-      exportValue: (r) => r.tacos,
-      excelFormat: 'pct',
-    },
-    {
-      key: 'impr',
-      header: 'Impressions',
-      align: 'right',
-      sortValue: (r) => r.impressions,
-      renderCell: (r) => fmtInt(r.impressions),
-      exportValue: (r) => r.impressions,
-      excelFormat: 'int',
-    },
-    {
-      key: 'clicks',
-      header: 'Clicks',
-      align: 'right',
-      sortValue: (r) => r.clicks,
-      renderCell: (r) => fmtInt(r.clicks),
-      exportValue: (r) => r.clicks,
-      excelFormat: 'int',
     },
     {
       key: 'cpcCpm',
@@ -213,15 +205,6 @@ export const TrendsTab: React.FC<TrendsTabProps> = ({
       excelFormat: 'currency',
     },
     {
-      key: 'orders',
-      header: 'Orders',
-      align: 'right',
-      sortValue: (r) => r.adOrders,
-      renderCell: (r) => fmtInt(r.adOrders),
-      exportValue: (r) => r.adOrders,
-      excelFormat: 'int',
-    },
-    {
       key: 'rank',
       header: 'Avg Rank',
       align: 'right',
@@ -229,6 +212,51 @@ export const TrendsTab: React.FC<TrendsTabProps> = ({
       renderCell: (r) => fmtRank(r.avgRank),
       exportValue: (r) => r.avgRank,
       excelFormat: 'rank1',
+    },
+    {
+      key: 'clicks',
+      header: 'Clicks',
+      align: 'right',
+      sortValue: (r) => r.clicks,
+      renderCell: (r) => fmtInt(r.clicks),
+      exportValue: (r) => r.clicks,
+      excelFormat: 'int',
+    },
+    {
+      key: 'ctr',
+      header: 'CTR%',
+      align: 'right',
+      sortValue: (r) => r.ctr,
+      renderCell: (r) => fmtPct(r.ctr),
+      exportValue: (r) => r.ctr,
+      excelFormat: 'pct',
+    },
+    {
+      key: 'acos',
+      header: 'ACOS%',
+      align: 'right',
+      sortValue: (r) => r.acos,
+      renderCell: (r) => fmtPct(r.acos),
+      exportValue: (r) => r.acos,
+      excelFormat: 'pct',
+    },
+    {
+      key: 'tacos',
+      header: 'TACOS%',
+      align: 'right',
+      sortValue: (r) => r.tacos,
+      renderCell: (r) => fmtPct(r.tacos),
+      exportValue: (r) => r.tacos,
+      excelFormat: 'pct',
+    },
+    {
+      key: 'orders',
+      header: 'Orders',
+      align: 'right',
+      sortValue: (r) => r.adOrders,
+      renderCell: (r) => fmtInt(r.adOrders),
+      exportValue: (r) => r.adOrders,
+      excelFormat: 'int',
     },
   ];
 
@@ -242,8 +270,17 @@ export const TrendsTab: React.FC<TrendsTabProps> = ({
       excelFormat: 'text',
     },
     {
+      key: 'impr',
+      header: 'Impr',
+      align: 'right',
+      sortValue: (r) => r.impressions,
+      renderCell: (r) => fmtInt(r.impressions),
+      exportValue: (r) => r.impressions,
+      excelFormat: 'int',
+    },
+    {
       key: 'spend',
-      header: 'Ad Spend',
+      header: 'Spend',
       align: 'right',
       sortValue: (r) => r.adSpend,
       renderCell: (r) => fmtCurrency(r.adSpend),
@@ -264,7 +301,7 @@ export const TrendsTab: React.FC<TrendsTabProps> = ({
       header: 'Overall Sales',
       align: 'right',
       sortValue: (r) => r.overallSales,
-      renderCell: (r) => fmtCurrency(r.overallSales),
+      renderCell: (r) => <span className="font-semibold text-slate-900">{fmtCurrency(r.overallSales)}</span>,
       exportValue: (r) => r.overallSales,
       excelFormat: 'currency',
     },
@@ -276,24 +313,6 @@ export const TrendsTab: React.FC<TrendsTabProps> = ({
       renderCell: (r) => <span className="font-semibold text-[#1E3A8A]">{fmtDecimal2(r.roas)}x</span>,
       exportValue: (r) => r.roas,
       excelFormat: 'decimal2',
-    },
-    {
-      key: 'acos',
-      header: 'ACOS %',
-      align: 'right',
-      sortValue: (r) => r.acos,
-      renderCell: (r) => fmtPct(r.acos),
-      exportValue: (r) => r.acos,
-      excelFormat: 'pct',
-    },
-    {
-      key: 'clicks',
-      header: 'Clicks',
-      align: 'right',
-      sortValue: (r) => r.clicks,
-      renderCell: (r) => fmtInt(r.clicks),
-      exportValue: (r) => r.clicks,
-      excelFormat: 'int',
     },
     {
       key: 'cpcCpm',
@@ -314,15 +333,6 @@ export const TrendsTab: React.FC<TrendsTabProps> = ({
       excelFormat: 'currency',
     },
     {
-      key: 'orders',
-      header: 'Orders',
-      align: 'right',
-      sortValue: (r) => r.adOrders,
-      renderCell: (r) => fmtInt(r.adOrders),
-      exportValue: (r) => r.adOrders,
-      excelFormat: 'int',
-    },
-    {
       key: 'rank',
       header: 'Avg Rank',
       align: 'right',
@@ -330,6 +340,42 @@ export const TrendsTab: React.FC<TrendsTabProps> = ({
       renderCell: (r) => fmtRank(r.avgRank),
       exportValue: (r) => r.avgRank,
       excelFormat: 'rank1',
+    },
+    {
+      key: 'clicks',
+      header: 'Clicks',
+      align: 'right',
+      sortValue: (r) => r.clicks,
+      renderCell: (r) => fmtInt(r.clicks),
+      exportValue: (r) => r.clicks,
+      excelFormat: 'int',
+    },
+    {
+      key: 'acos',
+      header: 'ACOS%',
+      align: 'right',
+      sortValue: (r) => r.acos,
+      renderCell: (r) => fmtPct(r.acos),
+      exportValue: (r) => r.acos,
+      excelFormat: 'pct',
+    },
+    {
+      key: 'tacos',
+      header: 'TACOS%',
+      align: 'right',
+      sortValue: (r) => r.tacos,
+      renderCell: (r) => fmtPct(r.tacos),
+      exportValue: (r) => r.tacos,
+      excelFormat: 'pct',
+    },
+    {
+      key: 'orders',
+      header: 'Orders',
+      align: 'right',
+      sortValue: (r) => r.adOrders,
+      renderCell: (r) => fmtInt(r.adOrders),
+      exportValue: (r) => r.adOrders,
+      excelFormat: 'int',
     },
   ];
 
@@ -343,8 +389,17 @@ export const TrendsTab: React.FC<TrendsTabProps> = ({
       excelFormat: 'text',
     },
     {
+      key: 'impr',
+      header: 'Impr',
+      align: 'right',
+      sortValue: (r) => r.impressions,
+      renderCell: (r) => fmtInt(r.impressions),
+      exportValue: (r) => r.impressions,
+      excelFormat: 'int',
+    },
+    {
       key: 'spend',
-      header: 'Ad Spend',
+      header: 'Spend',
       align: 'right',
       sortValue: (r) => r.adSpend,
       renderCell: (r) => fmtCurrency(r.adSpend),
@@ -365,7 +420,7 @@ export const TrendsTab: React.FC<TrendsTabProps> = ({
       header: 'Overall Sales',
       align: 'right',
       sortValue: (r) => r.overallSales,
-      renderCell: (r) => fmtCurrency(r.overallSales),
+      renderCell: (r) => <span className="font-semibold text-slate-900">{fmtCurrency(r.overallSales)}</span>,
       exportValue: (r) => r.overallSales,
       excelFormat: 'currency',
     },
@@ -377,24 +432,6 @@ export const TrendsTab: React.FC<TrendsTabProps> = ({
       renderCell: (r) => <span className="font-semibold text-[#1E3A8A]">{fmtDecimal2(r.roas)}x</span>,
       exportValue: (r) => r.roas,
       excelFormat: 'decimal2',
-    },
-    {
-      key: 'ctr',
-      header: 'CTR %',
-      align: 'right',
-      sortValue: (r) => r.ctr,
-      renderCell: (r) => fmtPct(r.ctr),
-      exportValue: (r) => r.ctr,
-      excelFormat: 'pct',
-    },
-    {
-      key: 'clicks',
-      header: 'Clicks',
-      align: 'right',
-      sortValue: (r) => r.clicks,
-      renderCell: (r) => fmtInt(r.clicks),
-      exportValue: (r) => r.clicks,
-      excelFormat: 'int',
     },
     {
       key: 'cpcCpm',
@@ -413,6 +450,33 @@ export const TrendsTab: React.FC<TrendsTabProps> = ({
       },
       exportValue: (r) => resolveCpcOrCpm(r).value,
       excelFormat: 'currency',
+    },
+    {
+      key: 'rank',
+      header: 'Avg Rank',
+      align: 'right',
+      sortValue: (r) => r.avgRank,
+      renderCell: (r) => fmtRank(r.avgRank),
+      exportValue: (r) => r.avgRank,
+      excelFormat: 'rank1',
+    },
+    {
+      key: 'clicks',
+      header: 'Clicks',
+      align: 'right',
+      sortValue: (r) => r.clicks,
+      renderCell: (r) => fmtInt(r.clicks),
+      exportValue: (r) => r.clicks,
+      excelFormat: 'int',
+    },
+    {
+      key: 'ctr',
+      header: 'CTR%',
+      align: 'right',
+      sortValue: (r) => r.ctr,
+      renderCell: (r) => fmtPct(r.ctr),
+      exportValue: (r) => r.ctr,
+      excelFormat: 'pct',
     },
     {
       key: 'orders',
@@ -470,6 +534,25 @@ export const TrendsTab: React.FC<TrendsTabProps> = ({
 
   return (
     <div className="flex flex-col gap-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-bold text-[#1E3A8A]">Performance Trends &amp; Pacing</h2>
+          <p className="text-xs text-slate-500">
+            Daily ledger, Day 1–31 MTD cross-month comparison, ISO weekly &amp; Day-of-Week seasonality
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => void handleExportTab()}
+          disabled={isExporting}
+          className="px-3.5 py-2 text-xs font-semibold text-white bg-[#1D4ED8] hover:bg-[#1E3A8A] disabled:bg-slate-300 rounded-lg shadow-xs transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5 cursor-pointer"
+        >
+          <Download className="w-3.5 h-3.5" />
+          {isExporting ? 'Exporting...' : 'Export Trends (.xlsx)'}
+        </button>
+      </div>
+
       <LocalPeriodFilterBar
         monthsAsc={monthsAsc}
         selectedMonths={localMonths}
@@ -489,7 +572,7 @@ export const TrendsTab: React.FC<TrendsTabProps> = ({
 
       {/* Granularity selector */}
       <div className="flex items-center justify-between flex-wrap gap-3">
-        <div className="flex items-center gap-1 bg-white border border-[#E2E8F0] rounded-lg p-1">
+        <div className="flex items-center gap-1.5 bg-white border border-[#E2E8F0] rounded-lg p-1 shadow-xs">
           {(
             [
               { id: 'daily', label: 'Daily Trend' },
@@ -502,10 +585,10 @@ export const TrendsTab: React.FC<TrendsTabProps> = ({
               key={g.id}
               type="button"
               onClick={() => setGranularity(g.id)}
-              className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-all whitespace-nowrap shrink-0 cursor-pointer ${
                 granularity === g.id
-                  ? 'bg-[#1D4ED8] text-white'
-                  : 'text-slate-600 hover:text-[#1E3A8A]'
+                  ? 'bg-[#1D4ED8] text-white shadow-xs'
+                  : 'bg-blue-50/50 text-[#1E3A8A] hover:bg-blue-100/70'
               }`}
             >
               {g.label}

@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { Download } from 'lucide-react';
 import type {
   AdRow,
   AttributionMode,
@@ -14,14 +15,20 @@ import {
   filterSalesRows,
   getPriorRawMonth,
 } from '@/src/analytics/analytics';
-import { fmtCurrency, fmtDecimal2, fmtInt, fmtPct, fmtRank, resolveCpcOrCpm } from '@/src/utils/formatters';
+import { exportOverviewWorkbook } from '@/src/utils/excelExport';
+import {
+  fmtCurrency,
+  fmtDecimal2,
+  fmtInt,
+  fmtPct,
+  fmtRank,
+  resolveCpcOrCpm,
+} from '@/src/utils/formatters';
 import { LocalPeriodFilterBar } from '@/src/components/LocalPeriodFilterBar';
 import { KpiCardGrid } from '@/src/components/KpiCardGrid';
 import { BarTrendChart } from '@/src/components/BarTrendChart';
 import { PieChartCard } from '@/src/components/PieChartCard';
 import { DataTable, type TableColumn } from '@/src/components/DataTable';
-
-type ProductViewMode = 'PRODUCT_CATEGORY' | 'PRODUCT_SUBTYPE' | 'PRODUCT_NAME';
 
 interface OverviewTabProps {
   adRows: AdRow[];
@@ -43,7 +50,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
   const [localMonths, setLocalMonths] = useState<string[]>([globalMonth]);
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
-  const [productView, setProductView] = useState<ProductViewMode>('PRODUCT_CATEGORY');
+  const [isExporting, setIsExporting] = useState(false);
 
   React.useEffect(() => {
     setLocalMonths([globalMonth]);
@@ -104,288 +111,32 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
     [filteredAds, filteredSales, attributionMode]
   );
 
-  const productWiseSummary = useMemo(
-    () => buildDimensionSummary(filteredAds, filteredSales, 'PRODUCT_NAME', attributionMode),
-    [filteredAds, filteredSales, attributionMode]
-  );
-
-  const campaignSummary = useMemo(
-    () => buildDimensionSummary(filteredAds, filteredSales, 'CAMPAIGN_NAME', attributionMode),
-    [filteredAds, filteredSales, attributionMode]
-  );
-
   const citySummary = useMemo(
     () => buildDimensionSummary(filteredAds, filteredSales, 'CITY', attributionMode),
     [filteredAds, filteredSales, attributionMode]
   );
 
-  const activeProductRows =
-    productView === 'PRODUCT_CATEGORY'
-      ? productCategorySummary
-      : productView === 'PRODUCT_SUBTYPE'
-      ? productSubtypeSummary
-      : productWiseSummary;
+  const scopeLabel = useMemo(() => {
+    if (localMonths.includes('ALL') || localMonths.length === 0) return 'All Months';
+    return localMonths
+      .map((ym) => monthsAsc.find((m) => m.yearMonth === ym)?.shortLabel || ym)
+      .join(', ');
+  }, [localMonths, monthsAsc]);
 
-  const productViewLabel =
-    productView === 'PRODUCT_CATEGORY'
-      ? 'Product Category'
-      : productView === 'PRODUCT_SUBTYPE'
-      ? 'Product Type'
-      : 'Product / SKU';
-
-  const productColumns: TableColumn<DimensionSummaryRow>[] = [
-    {
-      key: 'name',
-      header: productViewLabel,
-      sortValue: (r) => r.dimensionValue,
-      renderCell: (r) => (
-        <div>
-          <div className="font-semibold text-slate-900 max-w-[300px] truncate" title={r.dimensionValue}>
-            {r.dimensionValue}
-          </div>
-          {r.secondaryLabel && <div className="text-[11px] text-slate-500">{r.secondaryLabel}</div>}
-        </div>
-      ),
-      exportValue: (r) => r.dimensionValue,
-      excelFormat: 'text',
-    },
-    {
-      key: 'spend',
-      header: 'Ad Spend',
-      align: 'right',
-      sortValue: (r) => r.kpis.adSpend,
-      renderCell: (r) => fmtCurrency(r.kpis.adSpend),
-      exportValue: (r) => r.kpis.adSpend,
-      excelFormat: 'currency',
-    },
-    {
-      key: 'adSales',
-      header: 'Ad GMV',
-      align: 'right',
-      sortValue: (r) => r.kpis.adSales,
-      renderCell: (r) => fmtCurrency(r.kpis.adSales),
-      exportValue: (r) => r.kpis.adSales,
-      excelFormat: 'currency',
-    },
-    {
-      key: 'overallSales',
-      header: 'Overall Sales',
-      align: 'right',
-      sortValue: (r) => r.kpis.overallSales,
-      renderCell: (r) => (
-        <span className="font-semibold text-slate-900">{fmtCurrency(r.kpis.overallSales)}</span>
-      ),
-      exportValue: (r) => r.kpis.overallSales,
-      excelFormat: 'currency',
-    },
-    {
-      key: 'organicSales',
-      header: 'Organic Sales',
-      align: 'right',
-      sortValue: (r) => r.kpis.organicSales,
-      renderCell: (r) => fmtCurrency(r.kpis.organicSales),
-      exportValue: (r) => r.kpis.organicSales,
-      excelFormat: 'currency',
-    },
-    {
-      key: 'roas',
-      header: 'Ad ROAS',
-      align: 'right',
-      sortValue: (r) => r.kpis.adRoas,
-      renderCell: (r) => <span className="font-semibold text-[#1E3A8A]">{fmtDecimal2(r.kpis.adRoas)}x</span>,
-      exportValue: (r) => r.kpis.adRoas,
-      excelFormat: 'decimal2',
-    },
-    {
-      key: 'acos',
-      header: 'ACOS %',
-      align: 'right',
-      sortValue: (r) => r.kpis.acos,
-      renderCell: (r) => fmtPct(r.kpis.acos),
-      exportValue: (r) => r.kpis.acos,
-      excelFormat: 'pct',
-    },
-    {
-      key: 'tacos',
-      header: 'TACOS %',
-      align: 'right',
-      sortValue: (r) => r.kpis.tacos,
-      renderCell: (r) => fmtPct(r.kpis.tacos),
-      exportValue: (r) => r.kpis.tacos,
-      excelFormat: 'pct',
-    },
-    {
-      key: 'units',
-      header: currentKpis.hasExternalSales ? 'Units Sold' : 'Orders',
-      align: 'right',
-      sortValue: (r) => r.kpis.totalUnitsSold,
-      renderCell: (r) => fmtInt(r.kpis.totalUnitsSold),
-      exportValue: (r) => r.kpis.totalUnitsSold,
-      excelFormat: 'int',
-    },
-    {
-      key: 'clicks',
-      header: 'Clicks',
-      align: 'right',
-      sortValue: (r) => r.kpis.clicks,
-      renderCell: (r) => fmtInt(r.kpis.clicks),
-      exportValue: (r) => r.kpis.clicks,
-      excelFormat: 'int',
-    },
-    {
-      key: 'cpcCpm',
-      header: 'CPC / CPM',
-      align: 'right',
-      sortValue: (r) => resolveCpcOrCpm(r.kpis).value,
-      renderCell: (r) => {
-        const res = resolveCpcOrCpm(r.kpis);
-        if (res.value === null) return <span className="text-slate-400">—</span>;
-        return (
-          <span className="inline-flex items-baseline gap-1">
-            <span>{fmtCurrency(res.value)}</span>
-            <span className="text-[10px] font-semibold text-slate-400">{res.kind}</span>
-          </span>
-        );
-      },
-      exportValue: (r) => resolveCpcOrCpm(r.kpis).value,
-      excelFormat: 'currency',
-    },
-    {
-      key: 'rank',
-      header: 'Ad Rank',
-      align: 'right',
-      sortValue: (r) => r.kpis.avgAdRank,
-      renderCell: (r) => fmtRank(r.kpis.avgAdRank),
-      exportValue: (r) => r.kpis.avgAdRank,
-      excelFormat: 'rank1',
-    },
-  ];
-
-  const campaignColumns: TableColumn<DimensionSummaryRow>[] = [
-    {
-      key: 'name',
-      header: 'Campaign Name',
-      sortValue: (r) => r.dimensionValue,
-      renderCell: (r) => (
-        <div>
-          <div className="font-semibold text-slate-900 max-w-[260px] truncate" title={r.dimensionValue}>
-            {r.dimensionValue}
-          </div>
-          {r.secondaryLabel && <div className="text-[11px] text-slate-500">{r.secondaryLabel}</div>}
-        </div>
-      ),
-      exportValue: (r) => r.dimensionValue,
-      excelFormat: 'text',
-    },
-    {
-      key: 'spend',
-      header: 'Ad Spend',
-      align: 'right',
-      sortValue: (r) => r.kpis.adSpend,
-      renderCell: (r) => fmtCurrency(r.kpis.adSpend),
-      exportValue: (r) => r.kpis.adSpend,
-      excelFormat: 'currency',
-    },
-    {
-      key: 'sales',
-      header: 'Ad GMV',
-      align: 'right',
-      sortValue: (r) => r.kpis.adSales,
-      renderCell: (r) => fmtCurrency(r.kpis.adSales),
-      exportValue: (r) => r.kpis.adSales,
-      excelFormat: 'currency',
-    },
-    {
-      key: 'roas',
-      header: 'ROAS',
-      align: 'right',
-      sortValue: (r) => r.kpis.adRoas,
-      renderCell: (r) => <span className="font-semibold text-[#1E3A8A]">{fmtDecimal2(r.kpis.adRoas)}x</span>,
-      exportValue: (r) => r.kpis.adRoas,
-      excelFormat: 'decimal2',
-    },
-    {
-      key: 'acos',
-      header: 'ACOS %',
-      align: 'right',
-      sortValue: (r) => r.kpis.acos,
-      renderCell: (r) => fmtPct(r.kpis.acos),
-      exportValue: (r) => r.kpis.acos,
-      excelFormat: 'pct',
-    },
-    {
-      key: 'impr',
-      header: 'Impressions',
-      align: 'right',
-      sortValue: (r) => r.kpis.impressions,
-      renderCell: (r) => fmtInt(r.kpis.impressions),
-      exportValue: (r) => r.kpis.impressions,
-      excelFormat: 'int',
-    },
-    {
-      key: 'clicks',
-      header: 'Clicks',
-      align: 'right',
-      sortValue: (r) => r.kpis.clicks,
-      renderCell: (r) => fmtInt(r.kpis.clicks),
-      exportValue: (r) => r.kpis.clicks,
-      excelFormat: 'int',
-    },
-    {
-      key: 'cpcCpm',
-      header: 'CPC / CPM',
-      align: 'right',
-      sortValue: (r) => resolveCpcOrCpm(r.kpis).value,
-      renderCell: (r) => {
-        const res = resolveCpcOrCpm(r.kpis);
-        if (res.value === null) return <span className="text-slate-400">—</span>;
-        return (
-          <span className="inline-flex items-baseline gap-1">
-            <span>{fmtCurrency(res.value)}</span>
-            <span className="text-[10px] font-semibold text-slate-400">{res.kind}</span>
-          </span>
-        );
-      },
-      exportValue: (r) => resolveCpcOrCpm(r.kpis).value,
-      excelFormat: 'currency',
-    },
-    {
-      key: 'ctr',
-      header: 'CTR %',
-      align: 'right',
-      sortValue: (r) => r.kpis.ctr,
-      renderCell: (r) => fmtPct(r.kpis.ctr),
-      exportValue: (r) => r.kpis.ctr,
-      excelFormat: 'pct',
-    },
-    {
-      key: 'atc',
-      header: 'ATC',
-      align: 'right',
-      sortValue: (r) => r.kpis.atc,
-      renderCell: (r) => fmtInt(r.kpis.atc),
-      exportValue: (r) => r.kpis.atc,
-      excelFormat: 'int',
-    },
-    {
-      key: 'orders',
-      header: 'Orders',
-      align: 'right',
-      sortValue: (r) => r.kpis.adOrders,
-      renderCell: (r) => fmtInt(r.kpis.adOrders),
-      exportValue: (r) => r.kpis.adOrders,
-      excelFormat: 'int',
-    },
-    {
-      key: 'rank',
-      header: 'Ad Rank',
-      align: 'right',
-      sortValue: (r) => r.kpis.avgAdRank,
-      renderCell: (r) => fmtRank(r.kpis.avgAdRank),
-      exportValue: (r) => r.kpis.avgAdRank,
-      excelFormat: 'rank1',
-    },
-  ];
+  const handleExportOverview = async () => {
+    setIsExporting(true);
+    try {
+      await exportOverviewWorkbook({
+        adRows: filteredAds,
+        salesRows: filteredSales,
+        monthsAsc,
+        mode: attributionMode,
+        scopeLabel,
+      });
+    } finally {
+      setIsExporting(false);
+    }
+  };
 
   const cityColumns: TableColumn<DimensionSummaryRow>[] = [
     {
@@ -397,8 +148,17 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
       excelFormat: 'text',
     },
     {
+      key: 'impr',
+      header: 'Impr',
+      align: 'right',
+      sortValue: (r) => r.kpis.impressions,
+      renderCell: (r) => fmtInt(r.kpis.impressions),
+      exportValue: (r) => r.kpis.impressions,
+      excelFormat: 'int',
+    },
+    {
       key: 'spend',
-      header: 'Ad Spend',
+      header: 'Spend',
       align: 'right',
       sortValue: (r) => r.kpis.adSpend,
       renderCell: (r) => fmtCurrency(r.kpis.adSpend),
@@ -419,7 +179,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
       header: 'Overall Sales',
       align: 'right',
       sortValue: (r) => r.kpis.overallSales,
-      renderCell: (r) => fmtCurrency(r.kpis.overallSales),
+      renderCell: (r) => <span className="font-semibold text-slate-900">{fmtCurrency(r.kpis.overallSales)}</span>,
       exportValue: (r) => r.kpis.overallSales,
       excelFormat: 'currency',
     },
@@ -431,15 +191,6 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
       renderCell: (r) => <span className="font-semibold text-[#1E3A8A]">{fmtDecimal2(r.kpis.adRoas)}x</span>,
       exportValue: (r) => r.kpis.adRoas,
       excelFormat: 'decimal2',
-    },
-    {
-      key: 'tacos',
-      header: 'TACOS %',
-      align: 'right',
-      sortValue: (r) => r.kpis.tacos,
-      renderCell: (r) => fmtPct(r.kpis.tacos),
-      exportValue: (r) => r.kpis.tacos,
-      excelFormat: 'pct',
     },
     {
       key: 'cpcCpm',
@@ -460,8 +211,53 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
       excelFormat: 'currency',
     },
     {
+      key: 'rank',
+      header: 'Avg Rank',
+      align: 'right',
+      sortValue: (r) => r.kpis.avgAdRank,
+      renderCell: (r) => fmtRank(r.kpis.avgAdRank),
+      exportValue: (r) => r.kpis.avgAdRank,
+      excelFormat: 'rank1',
+    },
+    {
+      key: 'clicks',
+      header: 'Clicks',
+      align: 'right',
+      sortValue: (r) => r.kpis.clicks,
+      renderCell: (r) => fmtInt(r.kpis.clicks),
+      exportValue: (r) => r.kpis.clicks,
+      excelFormat: 'int',
+    },
+    {
+      key: 'organicSales',
+      header: 'Organic Sales',
+      align: 'right',
+      sortValue: (r) => r.kpis.organicSales,
+      renderCell: (r) => fmtCurrency(r.kpis.organicSales),
+      exportValue: (r) => r.kpis.organicSales,
+      excelFormat: 'currency',
+    },
+    {
+      key: 'tacos',
+      header: 'TACOS%',
+      align: 'right',
+      sortValue: (r) => r.kpis.tacos,
+      renderCell: (r) => fmtPct(r.kpis.tacos),
+      exportValue: (r) => r.kpis.tacos,
+      excelFormat: 'pct',
+    },
+    {
+      key: 'orders',
+      header: currentKpis.hasExternalSales ? 'Units' : 'Orders',
+      align: 'right',
+      sortValue: (r) => r.kpis.totalUnitsSold,
+      renderCell: (r) => fmtInt(r.kpis.totalUnitsSold),
+      exportValue: (r) => r.kpis.totalUnitsSold,
+      excelFormat: 'int',
+    },
+    {
       key: 'share',
-      header: 'Sales Share %',
+      header: 'Share%',
       align: 'right',
       sortValue: (r) => r.salesSharePct,
       renderCell: (r) => fmtPct(r.salesSharePct),
@@ -472,6 +268,25 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
 
   return (
     <div className="flex flex-col gap-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-bold text-[#1E3A8A]">Executive Overview</h2>
+          <p className="text-xs text-slate-500">
+            Portfolio KPIs, daily pacing, category mix &amp; city performance ({scopeLabel})
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => void handleExportOverview()}
+          disabled={isExporting}
+          className="px-3.5 py-2 text-xs font-semibold text-white bg-[#1D4ED8] hover:bg-[#1E3A8A] disabled:bg-slate-300 rounded-lg shadow-xs transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5 cursor-pointer"
+        >
+          <Download className="w-3.5 h-3.5" />
+          {isExporting ? 'Exporting...' : 'Export Overview (.xlsx)'}
+        </button>
+      </div>
+
       <LocalPeriodFilterBar
         monthsAsc={monthsAsc}
         selectedMonths={localMonths}
@@ -537,68 +352,9 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
         />
       </div>
 
-      {/* Product Category, Product Sub-Type, and Product-Wise Performance Table */}
-      <div className="flex flex-col gap-3">
-        <div className="bg-white border border-[#E2E8F0] rounded-lg px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
-          <div className="text-xs font-semibold text-[#1E3A8A]">
-            Product &amp; Category Performance (Mapped across Ads &amp; Overall Sales)
-          </div>
-          <div className="flex items-center gap-1.5 flex-wrap">
-            {(
-              [
-                { id: 'PRODUCT_CATEGORY', label: 'Product Category (Selfie Sticks / Ring Lights)' },
-                { id: 'PRODUCT_SUBTYPE', label: 'Product Type (Tripod / Stand / No Stand)' },
-                { id: 'PRODUCT_NAME', label: 'Product-Wise (All SKUs)' },
-              ] as const
-            ).map((opt) => (
-              <button
-                key={opt.id}
-                type="button"
-                onClick={() => setProductView(opt.id)}
-                className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                  productView === opt.id
-                    ? 'bg-[#1D4ED8] text-white'
-                    : 'bg-[#F8FAFC] text-slate-600 border border-[#E2E8F0] hover:text-[#1E3A8A]'
-                }`}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <DataTable
-          title={`${productViewLabel} Performance`}
-          subtitle="Joined Ad Spend, Ad GMV, Overall Sales, Organic Sales, ROAS, and TACOS %"
-          data={activeProductRows}
-          columns={productColumns}
-          searchPlaceholder={`Search ${productViewLabel.toLowerCase()}...`}
-          searchFilter={(r, q) =>
-            r.dimensionValue.toLowerCase().includes(q) ||
-            (r.secondaryLabel || '').toLowerCase().includes(q)
-          }
-          defaultSortKey="overallSales"
-          exportFileName={`Instamart_${productView}`}
-        />
-      </div>
-
-      <DataTable
-        title="Campaign Performance Summary"
-        subtitle="Sortable Instamart campaign metrics for the active filter scope"
-        data={campaignSummary}
-        columns={campaignColumns}
-        searchPlaceholder="Search campaigns..."
-        searchFilter={(r, q) =>
-          r.dimensionValue.toLowerCase().includes(q) ||
-          (r.secondaryLabel || '').toLowerCase().includes(q)
-        }
-        defaultSortKey="sales"
-        exportFileName="Instamart_Campaign_Overview"
-      />
-
       <DataTable
         title="City Performance Breakdown"
-        subtitle="Ad Spend, Ad GMV, Overall Sales, ROAS, and TACOS across delivery cities"
+        subtitle="Ad Spend, Ad GMV, Overall Sales, Organic Sales, ROAS, and TACOS across delivery cities"
         data={citySummary}
         columns={cityColumns}
         searchPlaceholder="Search city..."

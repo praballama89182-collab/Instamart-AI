@@ -14,11 +14,11 @@ interface HeaderProps {
 }
 
 const NAV_ITEMS: Array<{ id: DashboardTabId; label: string }> = [
-  { id: 'uploads', label: 'Data Sources' },
   { id: 'overview', label: 'Overview' },
-  { id: 'trends', label: 'Trends' },
+  { id: 'product', label: 'Product Analysis' },
+  { id: 'insights', label: 'Campaigns Insights' },
   { id: 'mom', label: 'MoM Analytics' },
-  { id: 'insights', label: 'Insights' },
+  { id: 'trends', label: 'Trends' },
   { id: 'inventory', label: 'Inventory' },
   { id: 'growth', label: 'Growth Matrix' },
 ];
@@ -34,15 +34,16 @@ export const Header: React.FC<HeaderProps> = ({
   isExporting,
 }) => {
   return (
-    <header className="sticky top-0 z-30 bg-white border-b border-[#E2E8F0]">
-      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
+    <header className="sticky top-0 z-30 bg-white border-b border-[#E2E8F0] shadow-xs">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
         {/* Brand Title */}
         <button
           type="button"
           onClick={() => onSelectTab('overview')}
-          className="text-base font-bold tracking-tight text-[#1E3A8A] whitespace-nowrap shrink-0 cursor-pointer"
+          className="flex items-center gap-2 text-base font-bold tracking-tight text-[#1E3A8A] whitespace-nowrap shrink-0 cursor-pointer"
         >
-          Instamart AI Merger
+          <span className="w-2.5 h-2.5 rounded-sm bg-[#1D4ED8] inline-block shrink-0" />
+          <span>Instamart AI Merger</span>
         </button>
 
         {/* Single-line Section Navigation */}
@@ -59,8 +60,8 @@ export const Header: React.FC<HeaderProps> = ({
                 onClick={() => onSelectTab(item.id)}
                 className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   isActive
-                    ? 'bg-[#1E3A8A] text-white'
-                    : 'text-slate-600 hover:text-[#1E3A8A] hover:bg-slate-100'
+                    ? 'bg-[#1E3A8A] text-white shadow-xs'
+                    : 'text-slate-600 hover:text-[#1E3A8A] hover:bg-blue-50/70'
                 }`}
               >
                 {item.label}
@@ -69,8 +70,8 @@ export const Header: React.FC<HeaderProps> = ({
           })}
         </nav>
 
-        {/* Global Month Selector & Quick Master Excel Export */}
-        <div className="flex items-center gap-2.5 shrink-0">
+        {/* Global Month Selector & Consolidated Master Workbook Export */}
+        <div className="flex items-center gap-2 shrink-0">
           <label htmlFor="global-month-select" className="sr-only">
             Global Month Filter
           </label>
@@ -93,10 +94,10 @@ export const Header: React.FC<HeaderProps> = ({
             type="button"
             onClick={onExportMaster}
             disabled={!canExport || isExporting}
-            className="px-3 py-1.5 text-xs font-semibold text-white bg-[#1D4ED8] hover:bg-[#1E3A8A] disabled:bg-slate-300 rounded-md transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5 cursor-pointer disabled:cursor-not-allowed"
+            className="px-3 py-1.5 text-xs font-semibold text-white bg-[#1D4ED8] hover:bg-[#1E3A8A] disabled:bg-slate-300 rounded-md transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5 cursor-pointer disabled:cursor-not-allowed shadow-xs"
           >
             <Download className="w-3.5 h-3.5" />
-            {isExporting ? 'Exporting...' : 'Master Excel'}
+            {isExporting ? 'Exporting...' : 'Consolidated Master (.xlsx)'}
           </button>
         </div>
       </div>

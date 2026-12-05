@@ -161,7 +161,7 @@ export function DataTable<T>({
         </div>
       ) : (
         <div className="overflow-x-auto custom-scrollbar">
-          <table className="w-full border-collapse text-xs">
+          <table className="w-full border-collapse text-[11.5px]">
             <thead>
               <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0]">
                 {columns.map((col) => {
@@ -170,7 +170,7 @@ export function DataTable<T>({
                     <th
                       key={col.key}
                       style={col.minWidth ? { minWidth: col.minWidth } : undefined}
-                      className={`px-3 py-2.5 font-semibold text-slate-600 whitespace-nowrap ${
+                      className={`px-2 py-2 align-middle font-semibold text-slate-600 whitespace-nowrap ${
                         col.align === 'right' ? 'text-right' : 'text-left'
                       }`}
                     >
@@ -199,7 +199,7 @@ export function DataTable<T>({
                   {columns.map((col) => (
                     <td
                       key={col.key}
-                      className={`px-3 py-2 whitespace-nowrap tabular-nums ${
+                      className={`px-2 py-1.5 align-middle whitespace-nowrap tabular-nums leading-4 ${
                         col.align === 'right' ? 'text-right text-slate-800' : 'text-left text-slate-900'
                       }`}
                     >

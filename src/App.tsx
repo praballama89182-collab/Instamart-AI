@@ -34,7 +34,7 @@ function makeEmptySlots(prefix: string, count: number): FileSlot[] {
 }
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<DashboardTabId>('uploads');
+  const [activeTab, setActiveTab] = useState<DashboardTabId>('overview');
   const [globalMonth, setGlobalMonth] = useState<string>('ALL');
   const [attributionMode, setAttributionMode] = useState<AttributionMode>('total');
   const [isExporting, setIsExporting] = useState(false);
@@ -202,6 +202,7 @@ export default function App() {
             : s
         )
       );
+      setActiveTab('overview');
     } catch (err) {
       setAdSlots((prev) =>
         prev.map((s, i) =>
@@ -222,7 +223,6 @@ export default function App() {
   const handleUploadAdBatch = useCallback(
     async (files: FileList | File[]) => {
       const list = Array.from(files).slice(0, 5);
-      // Fill empty slots first, then overwrite from 0
       const targetIndices: number[] = [];
       const occupied = new Set(
         adSlots.map((s, i) => (s.fileName ? i : -1)).filter((i) => i >= 0)
@@ -312,6 +312,7 @@ export default function App() {
             : s
         )
       );
+      setActiveTab('overview');
     } catch (err) {
       setSalesSlots((prev) =>
         prev.map((s, i) =>
@@ -378,42 +379,52 @@ export default function App() {
     setSalesSlots(makeEmptySlots('sales', 5));
   }, []);
 
-  const handleUploadInventory = useCallback(async (file: File) => {
-    try {
-      const parsed = await parseInventoryFile(file);
-      if (parsed.rows.length === 0) {
+  const handleUploadInventory = useCallback(
+    async (file: File) => {
+      try {
+        const parsed = await parseInventoryFile(file);
+        if (parsed.rows.length === 0) {
+          setInventorySlot((s) => ({
+            ...s,
+            fileName: file.name,
+            sheetName: parsed.sheetName,
+            rowCount: 0,
+            error: 'No valid inventory rows found. Check FacilityName / SkuCode columns.',
+          }));
+          setInventoryRows([]);
+          return;
+        }
+        setInventoryRows(parsed.rows);
+        setInventorySlot({
+          id: 'inventory-1',
+          label: 'Inventory',
+          fileName: file.name,
+          sheetName: parsed.sheetName,
+          rowCount: parsed.rows.length,
+          skippedPreambleRows: parsed.skippedPreambleRows,
+          detectedColumns: parsed.detectedColumns,
+          uploadedAt: Date.now(),
+          error: null,
+        });
+        setActiveTab((prev) =>
+          rawAdRows.length === 0 && rawSalesRows.length === 0
+            ? 'inventory'
+            : prev === 'inventory'
+            ? 'inventory'
+            : 'overview'
+        );
+      } catch (err) {
         setInventorySlot((s) => ({
           ...s,
           fileName: file.name,
-          sheetName: parsed.sheetName,
+          sheetName: null,
           rowCount: 0,
-          error: 'No valid inventory rows found. Check FacilityName / SkuCode columns.',
+          error: err instanceof Error ? err.message : 'Failed to parse Inventory file.',
         }));
-        setInventoryRows([]);
-        return;
       }
-      setInventoryRows(parsed.rows);
-      setInventorySlot({
-        id: 'inventory-1',
-        label: 'Inventory',
-        fileName: file.name,
-        sheetName: parsed.sheetName,
-        rowCount: parsed.rows.length,
-        skippedPreambleRows: parsed.skippedPreambleRows,
-        detectedColumns: parsed.detectedColumns,
-        uploadedAt: Date.now(),
-        error: null,
-      });
-    } catch (err) {
-      setInventorySlot((s) => ({
-        ...s,
-        fileName: file.name,
-        sheetName: null,
-        rowCount: 0,
-        error: err instanceof Error ? err.message : 'Failed to parse Inventory file.',
-      }));
-    }
-  }, []);
+    },
+    [rawAdRows.length, rawSalesRows.length]
+  );
 
   const handleClearInventory = useCallback(() => {
     setInventoryRows([]);
@@ -491,7 +502,6 @@ export default function App() {
       <main className="flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-6 py-5">
         <DashboardTabs
           activeTab={activeTab}
-          onSelectTab={setActiveTab}
           adSlots={adSlots}
           salesSlots={salesSlots}
           inventorySlot={inventorySlot}
@@ -511,6 +521,7 @@ export default function App() {
           inventoryRows={inventoryRows}
           monthsAsc={monthsAsc}
           globalMonth={globalMonth}
+          onChangeGlobalMonth={setGlobalMonth}
           attributionMode={attributionMode}
           onChangeAttributionMode={setAttributionMode}
         />

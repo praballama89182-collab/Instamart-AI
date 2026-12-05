@@ -141,6 +141,7 @@ export function computeKpiMetrics(
   let directGmv14d = 0;
   let impressions = 0;
   let clicks = 0;
+  let brandedClicks = 0;
   let atc = 0;
   let adOrders = 0;
 
@@ -156,6 +157,7 @@ export function computeKpiMetrics(
     directGmv14d += r._direct_gmv_14d;
     impressions += r._impressions;
     clicks += r._clicks;
+    brandedClicks += r.BRANDED_SEARCHES_CLICKS || 0;
     atc += r._atc;
     adOrders += r._orders;
 
@@ -188,6 +190,7 @@ export function computeKpiMetrics(
   const cpm = impressions > 0 ? (adSpend / impressions) * 1000 : 0;
   const cpc = clicks > 0 ? adSpend / clicks : 0;
   const ctr = impressions > 0 ? (clicks / impressions) * 100 : 0;
+  const brandedClickSharePct = clicks > 0 ? (brandedClicks / clicks) * 100 : 0;
   const atcRate = clicks > 0 ? (atc / clicks) * 100 : 0;
   const cvr = clicks > 0 ? (adOrders / clicks) * 100 : 0;
   const aov = adOrders > 0 ? adSales / adOrders : 0;
@@ -208,6 +211,8 @@ export function computeKpiMetrics(
     hasExternalSales,
     impressions,
     clicks,
+    brandedClicks,
+    brandedClickSharePct,
     atc,
     adOrders,
     totalUnitsSold,

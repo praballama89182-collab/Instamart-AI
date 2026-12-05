@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { Download } from 'lucide-react';
 import type {
   AdRow,
   InventoryDimensionRow,
@@ -8,6 +9,7 @@ import type {
 } from '@/src/types/instamart';
 import { computeInventoryAnalytics } from '@/src/analytics/inventoryAnalytics';
 import { computeInventoryForecasting } from '@/src/analytics/inventoryForecastAnalytics';
+import { exportInventoryWorkbook } from '@/src/utils/excelExport';
 import { fmtCurrency, fmtDecimal2, fmtInt, fmtRank } from '@/src/utils/formatters';
 import { DataTable, type TableColumn } from '@/src/components/DataTable';
 import { PieChartCard } from '@/src/components/PieChartCard';
@@ -53,6 +55,7 @@ export const InventoryCoverTab: React.FC<InventoryCoverTabProps> = ({
   const [view, setView] = useState<InvBreakdownView>('forecastSku');
   const [zoneFilter, setZoneFilter] = useState<string>('ALL');
   const [targetCoverDays, setTargetCoverDays] = useState<number>(30);
+  const [isExporting, setIsExporting] = useState(false);
 
   const filteredRows = useMemo(() => {
     if (zoneFilter === 'ALL') return inventoryRows;
@@ -577,15 +580,48 @@ export const InventoryCoverTab: React.FC<InventoryCoverTabProps> = ({
   const portfolioDoh = portfolioDrr > 0 ? inv.summary.totalSellableQty / portfolioDrr : null;
   const totalReorderUnits = forecast.byProduct.reduce((s, r) => s + r.suggestedReorderQty, 0);
 
+  const handleExportTab = async () => {
+    setIsExporting(true);
+    try {
+      await exportInventoryWorkbook({
+        inventoryRows: filteredRows,
+        salesRows,
+        adRows,
+        targetCoverDays,
+      });
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
   return (
     <div className="flex flex-col gap-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-bold text-[#1E3A8A]">Inventory Cover &amp; DRR Forecasting</h2>
+          <p className="text-xs text-slate-500">
+            Velocity source: <span className="font-semibold text-slate-700">{forecast.velocitySource}</span>
+            {forecast.windowStartIso && forecast.windowEndIso
+              ? ` (${forecast.windowStartIso} to ${forecast.windowEndIso}, ${forecast.windowDays}d)`
+              : ''}
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => void handleExportTab()}
+          disabled={isExporting}
+          className="px-3.5 py-2 text-xs font-semibold text-white bg-[#1D4ED8] hover:bg-[#1E3A8A] disabled:bg-slate-300 rounded-lg shadow-xs transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5 cursor-pointer"
+        >
+          <Download className="w-3.5 h-3.5" />
+          {isExporting ? 'Exporting...' : 'Export Inventory (.xlsx)'}
+        </button>
+      </div>
+
       <div className="bg-white border border-[#E2E8F0] rounded-lg px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
         <div className="text-xs text-slate-600">
-          <span className="font-semibold text-[#1E3A8A]">Point-in-Time Inventory Snapshot &amp; Forecasting</span> · Velocity:{' '}
-          <span className="font-semibold text-slate-800">{forecast.velocitySource}</span>
-          {forecast.windowStartIso && forecast.windowEndIso
-            ? ` (${forecast.windowStartIso} to ${forecast.windowEndIso}, ${forecast.windowDays}d)`
-            : ''}
+          <span className="font-semibold text-[#1E3A8A]">Point-in-Time Snapshot</span> · Reference Date:{' '}
+          <span className="font-semibold text-slate-800">{forecast.referenceDateIso}</span>
         </div>
 
         <div className="flex items-center gap-1.5 flex-wrap">
@@ -618,8 +654,8 @@ export const InventoryCoverTab: React.FC<InventoryCoverTabProps> = ({
         </div>
       </div>
 
-      {/* Inventory KPI strip */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3">
+      {/* Aligned Inventory KPI strip */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
         {[
           { label: 'Unique SKUs', val: fmtInt(inv.summary.totalSkuCount), sub: `${fmtInt(inv.summary.totalFacilityCount)} facilities` },
           {
@@ -646,10 +682,13 @@ export const InventoryCoverTab: React.FC<InventoryCoverTabProps> = ({
           },
           { label: 'Potential GMV Loss', val: fmtCurrency(inv.summary.totalPotentialGmvLoss), sub: `${fmtInt(inv.summary.criticalDohCount)} critical <= 3d` },
         ].map((card) => (
-          <div key={card.label} className="bg-white border border-[#E2E8F0] rounded-lg px-4 py-3">
-            <div className="text-xs font-semibold text-slate-500">{card.label}</div>
-            <div className="text-lg font-bold text-[#1E3A8A] tabular-nums mt-1">{card.val}</div>
-            <div className="text-[11px] text-slate-500 tabular-nums mt-0.5">{card.sub}</div>
+          <div
+            key={card.label}
+            className="bg-white border border-[#E2E8F0] rounded-lg px-4 py-3 flex flex-col justify-start gap-1.5 min-h-[92px]"
+          >
+            <div className="h-4 flex items-center text-xs font-semibold text-slate-500 truncate">{card.label}</div>
+            <div className="text-lg font-bold text-[#1E3A8A] tabular-nums tracking-tight leading-snug">{card.val}</div>
+            <div className="mt-auto min-h-[16px] text-[11px] text-slate-500 tabular-nums truncate leading-4">{card.sub}</div>
           </div>
         ))}
       </div>

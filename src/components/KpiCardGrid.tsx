@@ -80,12 +80,16 @@ export const KpiCardGrid: React.FC<KpiCardGridProps> = ({ current, previous, pri
     {
       label: 'Impressions',
       value: fmtInt(current.impressions),
+      subText: `CPM ${fmtCurrency(current.cpm)}`,
       delta: mkDelta(current.impressions, previous?.impressions, false),
     },
     {
       label: 'Clicks & CTR',
       value: fmtInt(current.clicks),
-      subText: `CTR ${fmtPct(current.ctr)}`,
+      subText:
+        current.brandedClicks > 0
+          ? `CTR ${fmtPct(current.ctr)} · Branded ${fmtInt(current.brandedClicks)}`
+          : `CTR ${fmtPct(current.ctr)}`,
       delta: mkDelta(current.clicks, previous?.clicks, false),
     },
     {
@@ -103,6 +107,7 @@ export const KpiCardGrid: React.FC<KpiCardGridProps> = ({ current, previous, pri
     {
       label: 'Total Units Sold',
       value: fmtInt(current.totalUnitsSold),
+      subText: current.hasExternalSales ? 'Merged Sales Units' : 'Ad Attributed Units',
       delta: mkDelta(current.totalUnitsSold, previous?.totalUnitsSold, false),
     },
     {
@@ -139,11 +144,11 @@ export const KpiCardGrid: React.FC<KpiCardGridProps> = ({ current, previous, pri
     return (
       <div
         key={card.label}
-        className="bg-white border border-[#E2E8F0] rounded-lg px-4 py-3 flex flex-col justify-between gap-1.5"
+        className="bg-white border border-[#E2E8F0] rounded-lg px-4 py-3 flex flex-col justify-start gap-1.5 min-h-[92px]"
       >
-        <div className="flex items-center justify-between gap-2">
+        <div className="h-4 flex items-center justify-between gap-2">
           <span className="text-xs font-semibold text-slate-500 truncate">{card.label}</span>
-          {deltaText && priorLabel && (
+          {deltaText && priorLabel ? (
             <span
               className={`inline-flex items-center gap-0.5 text-[11px] font-semibold tabular-nums shrink-0 ${toneClass}`}
               title={`Compared to ${priorLabel}`}
@@ -151,16 +156,17 @@ export const KpiCardGrid: React.FC<KpiCardGridProps> = ({ current, previous, pri
               <Icon className="w-3 h-3" />
               {deltaText}
             </span>
-          )}
+          ) : null}
         </div>
-        <div className="text-lg font-bold text-[#1E3A8A] tabular-nums tracking-tight">
+        <div className="text-lg font-bold text-[#1E3A8A] tabular-nums tracking-tight leading-snug">
           {card.value}
         </div>
-        {card.subText && (
-          <div className="text-[11px] text-slate-500 tabular-nums truncate" title={card.subText}>
-            {card.subText}
-          </div>
-        )}
+        <div
+          className="mt-auto min-h-[16px] text-[11px] text-slate-500 tabular-nums truncate leading-4"
+          title={card.subText}
+        >
+          {card.subText || '\u00A0'}
+        </div>
       </div>
     );
   };

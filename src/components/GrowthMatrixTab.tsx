@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { Download } from 'lucide-react';
 import type {
   AdRow,
   AttributionMode,
@@ -8,6 +9,7 @@ import type {
   SalesRow,
 } from '@/src/types/instamart';
 import { computeGrowthMatrix, type GrowthDimension } from '@/src/analytics/growthMatrixAnalytics';
+import { exportGrowthMatrixWorkbook } from '@/src/utils/excelExport';
 import { fmtCurrency, fmtDecimal2, fmtInt, fmtPct, fmtRank, fmtSignedPct, resolveCpcOrCpm } from '@/src/utils/formatters';
 import { DataTable, type TableColumn } from '@/src/components/DataTable';
 
@@ -58,6 +60,7 @@ export const GrowthMatrixTab: React.FC<GrowthMatrixTabProps> = ({
 }) => {
   const [dimension, setDimension] = useState<GrowthDimension>('PRODUCT_CATEGORY');
   const [quadrantFilter, setQuadrantFilter] = useState<'ALL' | GrowthQuadrant>('ALL');
+  const [isExporting, setIsExporting] = useState(false);
 
   const matrix = useMemo(
     () => computeGrowthMatrix(adRows, monthsAsc, globalMonth, dimension, attributionMode, salesRows),
@@ -91,6 +94,21 @@ export const GrowthMatrixTab: React.FC<GrowthMatrixTabProps> = ({
     return stats;
   }, [matrix.items]);
 
+  const handleExportTab = async () => {
+    setIsExporting(true);
+    try {
+      await exportGrowthMatrixWorkbook({
+        adRows,
+        salesRows,
+        monthsAsc,
+        globalMonth,
+        mode: attributionMode,
+      });
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
   const showOverallSalesCols = salesRows.length > 0 && dimension !== 'CAMPAIGN_NAME';
 
   const cols: TableColumn<GrowthMatrixItem>[] = [
@@ -100,10 +118,10 @@ export const GrowthMatrixTab: React.FC<GrowthMatrixTabProps> = ({
       sortValue: (r) => r.name,
       renderCell: (r) => (
         <div>
-          <div className="font-semibold text-slate-900 max-w-[260px] truncate" title={r.name}>
+          <div className="font-semibold text-slate-900 max-w-[240px] truncate" title={r.name}>
             {r.name}
           </div>
-          {r.subLabel && <div className="text-[11px] text-slate-500">{r.subLabel}</div>}
+          {r.subLabel && <div className="text-[10.5px] text-slate-500">{r.subLabel}</div>}
         </div>
       ),
       exportValue: (r) => r.name,
@@ -122,64 +140,44 @@ export const GrowthMatrixTab: React.FC<GrowthMatrixTabProps> = ({
       excelFormat: 'text',
     },
     {
-      key: 'curSales',
-      header: `Current Ad GMV (${matrix.currentPeriodLabel})`,
+      key: 'impr',
+      header: 'Impr',
       align: 'right',
-      sortValue: (r) => r.currentSales,
-      renderCell: (r) => fmtCurrency(r.currentSales),
-      exportValue: (r) => r.currentSales,
-      excelFormat: 'currency',
-    },
-    {
-      key: 'prevSales',
-      header: `Prior Ad GMV (${matrix.previousPeriodLabel})`,
-      align: 'right',
-      sortValue: (r) => r.previousSales,
-      renderCell: (r) => fmtCurrency(r.previousSales),
-      exportValue: (r) => r.previousSales,
-      excelFormat: 'currency',
-    },
-    {
-      key: 'growth',
-      header: 'Growth %',
-      align: 'right',
-      sortValue: (r) => r.salesGrowthPct,
-      renderCell: (r) => (
-        <span className={r.salesGrowthPct >= 0 ? 'text-emerald-700 font-semibold' : 'text-rose-700 font-semibold'}>
-          {fmtSignedPct(r.salesGrowthPct)}
-        </span>
-      ),
-      exportValue: (r) => r.salesGrowthPct,
-      excelFormat: 'pct',
+      sortValue: (r) => r.impressions ?? 0,
+      renderCell: (r) => fmtInt(r.impressions ?? 0),
+      exportValue: (r) => r.impressions ?? 0,
+      excelFormat: 'int',
     },
     {
       key: 'spend',
-      header: 'Current Spend',
+      header: 'Spend',
       align: 'right',
       sortValue: (r) => r.currentSpend,
       renderCell: (r) => fmtCurrency(r.currentSpend),
       exportValue: (r) => r.currentSpend,
       excelFormat: 'currency',
     },
+    {
+      key: 'curSales',
+      header: `Ad GMV (${matrix.currentPeriodLabel})`,
+      align: 'right',
+      sortValue: (r) => r.currentSales,
+      renderCell: (r) => fmtCurrency(r.currentSales),
+      exportValue: (r) => r.currentSales,
+      excelFormat: 'currency',
+    },
     ...(showOverallSalesCols
       ? [
           {
             key: 'overallSales',
-            header: `Overall Sales (${matrix.currentPeriodLabel})`,
+            header: `Overall (${matrix.currentPeriodLabel})`,
             align: 'right' as const,
             sortValue: (r: GrowthMatrixItem) => r.overallSales ?? 0,
-            renderCell: (r: GrowthMatrixItem) => fmtCurrency(r.overallSales ?? 0),
+            renderCell: (r: GrowthMatrixItem) => (
+              <span className="font-semibold text-slate-900">{fmtCurrency(r.overallSales ?? 0)}</span>
+            ),
             exportValue: (r: GrowthMatrixItem) => r.overallSales ?? 0,
             excelFormat: 'currency' as const,
-          },
-          {
-            key: 'tacos',
-            header: 'TACOS %',
-            align: 'right' as const,
-            sortValue: (r: GrowthMatrixItem) => r.tacos ?? 0,
-            renderCell: (r: GrowthMatrixItem) => fmtPct(r.tacos ?? 0),
-            exportValue: (r: GrowthMatrixItem) => r.tacos ?? 0,
-            excelFormat: 'pct' as const,
           },
         ]
       : []),
@@ -191,24 +189,6 @@ export const GrowthMatrixTab: React.FC<GrowthMatrixTabProps> = ({
       renderCell: (r) => <span className="font-semibold text-[#1E3A8A]">{fmtDecimal2(r.roas)}x</span>,
       exportValue: (r) => r.roas,
       excelFormat: 'decimal2',
-    },
-    {
-      key: 'share',
-      header: 'GMV Share %',
-      align: 'right',
-      sortValue: (r) => r.salesSharePct,
-      renderCell: (r) => fmtPct(r.salesSharePct),
-      exportValue: (r) => r.salesSharePct,
-      excelFormat: 'pct',
-    },
-    {
-      key: 'orders',
-      header: 'Orders',
-      align: 'right',
-      sortValue: (r) => r.orders,
-      renderCell: (r) => fmtInt(r.orders),
-      exportValue: (r) => r.orders,
-      excelFormat: 'int',
     },
     {
       key: 'cpcCpm',
@@ -257,10 +237,82 @@ export const GrowthMatrixTab: React.FC<GrowthMatrixTabProps> = ({
       exportValue: (r) => r.avgRank,
       excelFormat: 'rank1',
     },
+    {
+      key: 'prevSales',
+      header: `Prior GMV (${matrix.previousPeriodLabel})`,
+      align: 'right',
+      sortValue: (r) => r.previousSales,
+      renderCell: (r) => fmtCurrency(r.previousSales),
+      exportValue: (r) => r.previousSales,
+      excelFormat: 'currency',
+    },
+    {
+      key: 'growth',
+      header: 'Growth%',
+      align: 'right',
+      sortValue: (r) => r.salesGrowthPct,
+      renderCell: (r) => (
+        <span className={r.salesGrowthPct >= 0 ? 'text-emerald-700 font-semibold' : 'text-rose-700 font-semibold'}>
+          {fmtSignedPct(r.salesGrowthPct)}
+        </span>
+      ),
+      exportValue: (r) => r.salesGrowthPct,
+      excelFormat: 'pct',
+    },
+    ...(showOverallSalesCols
+      ? [
+          {
+            key: 'tacos',
+            header: 'TACOS%',
+            align: 'right' as const,
+            sortValue: (r: GrowthMatrixItem) => r.tacos ?? 0,
+            renderCell: (r: GrowthMatrixItem) => fmtPct(r.tacos ?? 0),
+            exportValue: (r: GrowthMatrixItem) => r.tacos ?? 0,
+            excelFormat: 'pct' as const,
+          },
+        ]
+      : []),
+    {
+      key: 'share',
+      header: 'Share%',
+      align: 'right',
+      sortValue: (r) => r.salesSharePct,
+      renderCell: (r) => fmtPct(r.salesSharePct),
+      exportValue: (r) => r.salesSharePct,
+      excelFormat: 'pct',
+    },
+    {
+      key: 'orders',
+      header: 'Orders',
+      align: 'right',
+      sortValue: (r) => r.orders,
+      renderCell: (r) => fmtInt(r.orders),
+      exportValue: (r) => r.orders,
+      excelFormat: 'int',
+    },
   ];
 
   return (
     <div className="flex flex-col gap-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-bold text-[#1E3A8A]">Growth Matrix Portfolio</h2>
+          <p className="text-xs text-slate-500">
+            Quadrant classification benchmarking Ad GMV growth against ROAS efficiency
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => void handleExportTab()}
+          disabled={isExporting}
+          className="px-3.5 py-2 text-xs font-semibold text-white bg-[#1D4ED8] hover:bg-[#1E3A8A] disabled:bg-slate-300 rounded-lg shadow-xs transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5 cursor-pointer"
+        >
+          <Download className="w-3.5 h-3.5" />
+          {isExporting ? 'Exporting...' : 'Export Growth Matrix (.xlsx)'}
+        </button>
+      </div>
+
       {/* Controls bar */}
       <div className="bg-white border border-[#E2E8F0] rounded-lg px-4 py-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-1.5 flex-wrap">
@@ -280,10 +332,10 @@ export const GrowthMatrixTab: React.FC<GrowthMatrixTabProps> = ({
               key={d.id}
               type="button"
               onClick={() => setDimension(d.id)}
-              className={`px-2.5 py-1 text-xs font-semibold rounded-md cursor-pointer ${
+              className={`px-2.5 py-1 text-xs font-semibold rounded-md cursor-pointer transition-all ${
                 dimension === d.id
-                  ? 'bg-[#1D4ED8] text-white'
-                  : 'bg-[#F8FAFC] text-slate-600 border border-[#E2E8F0]'
+                  ? 'bg-[#1D4ED8] text-white shadow-xs'
+                  : 'bg-blue-50/70 text-[#1E3A8A] border border-blue-200/80 hover:bg-blue-100/70'
               }`}
             >
               {d.label}

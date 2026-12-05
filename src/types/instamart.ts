@@ -1,11 +1,11 @@
 export type AttributionMode = 'total' | '7d' | '14d';
 
 export type DashboardTabId =
-  | 'uploads'
   | 'overview'
-  | 'trends'
-  | 'mom'
+  | 'product'
   | 'insights'
+  | 'mom'
+  | 'trends'
   | 'inventory'
   | 'growth';
 
@@ -25,6 +25,8 @@ export type UppercaseMonth =
 
 export interface AdRow {
   sourceFile: string;
+  TAB_NAME: string;
+  METRICS_DATE_RAW: string;
   Date: string; // YYYY-MM-DD
   _date_dt: number; // timestamp ms (UTC midnight)
   Year: number;
@@ -34,6 +36,19 @@ export interface AdRow {
   Day: number; // 1-31
   CAMPAIGN_START_DATE?: string;
   CAMPAIGN_END_DATE?: string;
+  GOAL: string;
+  BUDGET_TYPE: string;
+  TARGETING: string;
+  BID_BOOSTER_CATEGORY: string;
+  BID_BOOSTER_PERC: string;
+  eCPM: number | null;
+  eCPC: number | null;
+  TOTAL_BUDGET: number;
+  BRANDED_SEARCHES_CLICKS: number;
+  A2C_RATE: number;
+  TOTAL_ROI: number;
+  TOTAL_DIRECT_ROI_7_DAYS: number;
+  TOTAL_DIRECT_ROI_14_DAYS: number;
   _budget_consumed: number;
   _impressions: number;
   _clicks: number;
@@ -140,6 +155,8 @@ export interface KpiMetrics {
   hasExternalSales: boolean;
   impressions: number;
   clicks: number;
+  brandedClicks: number;
+  brandedClickSharePct: number;
   atc: number;
   adOrders: number;
   totalUnitsSold: number;

@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { Download } from 'lucide-react';
 import type {
   AdRow,
   AttributionMode,
@@ -14,7 +15,8 @@ import {
   getPriorRawMonth,
   isAdjacentCalendarMonth,
 } from '@/src/analytics/analytics';
-import { fmtCurrency, fmtDecimal2, fmtInt, fmtPct, fmtRank, fmtSignedPct, resolveCpcOrCpm } from '@/src/utils/formatters';
+import { exportMomWorkbook } from '@/src/utils/excelExport';
+import { fmtCurrency, fmtDecimal2, fmtInt, fmtPct, fmtRank, resolveCpcOrCpm } from '@/src/utils/formatters';
 import { DataTable, type TableColumn } from '@/src/components/DataTable';
 
 interface MomAnalyticsTabProps {
@@ -43,7 +45,8 @@ export const MomAnalyticsTab: React.FC<MomAnalyticsTabProps> = ({
   globalMonth,
   attributionMode,
 }) => {
-  const [selectedDimension, setSelectedDimension] = useState<AdDimensionKey>('CAMPAIGN_NAME');
+  const [selectedDimension, setSelectedDimension] = useState<AdDimensionKey>('PRODUCT_CATEGORY');
+  const [isExporting, setIsExporting] = useState(false);
 
   const activeFocusYm = useMemo(() => {
     if (globalMonth !== 'ALL') return globalMonth;
@@ -68,6 +71,21 @@ export const MomAnalyticsTab: React.FC<MomAnalyticsTabProps> = ({
     return buildDimensionSummary(curAds, curSales, selectedDimension, attributionMode, pAds, pSales);
   }, [adRows, salesRows, activeFocusYm, priorYm, selectedDimension, attributionMode]);
 
+  const handleExportTab = async () => {
+    setIsExporting(true);
+    try {
+      await exportMomWorkbook({
+        adRows,
+        salesRows,
+        monthsAsc,
+        globalMonth,
+        mode: attributionMode,
+      });
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
   const monthlyCols: TableColumn<MonthlySummaryRow>[] = [
     {
       key: 'month',
@@ -78,26 +96,22 @@ export const MomAnalyticsTab: React.FC<MomAnalyticsTabProps> = ({
       excelFormat: 'text',
     },
     {
+      key: 'impr',
+      header: 'Impr',
+      align: 'right',
+      sortValue: (r) => r.kpis.impressions,
+      renderCell: (r) => fmtInt(r.kpis.impressions),
+      exportValue: (r) => r.kpis.impressions,
+      excelFormat: 'int',
+    },
+    {
       key: 'spend',
-      header: 'Ad Spend',
+      header: 'Spend',
       align: 'right',
       sortValue: (r) => r.kpis.adSpend,
       renderCell: (r) => fmtCurrency(r.kpis.adSpend),
       exportValue: (r) => r.kpis.adSpend,
       excelFormat: 'currency',
-    },
-    {
-      key: 'spendMom',
-      header: 'Spend MoM %',
-      align: 'right',
-      sortValue: (r) => r.spendMomPct,
-      renderCell: (r) => (
-        <span className={r.spendMomPct !== null && r.spendMomPct > 0 ? 'text-slate-900' : 'text-slate-600'}>
-          {fmtSignedPct(r.spendMomPct)}
-        </span>
-      ),
-      exportValue: (r) => r.spendMomPct,
-      excelFormat: 'pct',
     },
     {
       key: 'adSales',
@@ -109,43 +123,94 @@ export const MomAnalyticsTab: React.FC<MomAnalyticsTabProps> = ({
       excelFormat: 'currency',
     },
     {
-      key: 'adSalesMom',
-      header: 'Ad GMV MoM %',
-      align: 'right',
-      sortValue: (r) => r.adSalesMomPct,
-      renderCell: (r) => (
-        <span
-          className={`font-semibold ${
-            r.adSalesMomPct === null
-              ? 'text-slate-400'
-              : r.adSalesMomPct >= 0
-              ? 'text-emerald-700'
-              : 'text-rose-700'
-          }`}
-        >
-          {fmtSignedPct(r.adSalesMomPct)}
-        </span>
-      ),
-      exportValue: (r) => r.adSalesMomPct,
-      excelFormat: 'pct',
-    },
-    {
       key: 'overallSales',
       header: 'Overall Sales',
       align: 'right',
       sortValue: (r) => r.kpis.overallSales,
-      renderCell: (r) => fmtCurrency(r.kpis.overallSales),
+      renderCell: (r) => <span className="font-semibold text-slate-900">{fmtCurrency(r.kpis.overallSales)}</span>,
       exportValue: (r) => r.kpis.overallSales,
       excelFormat: 'currency',
     },
     {
       key: 'roas',
-      header: 'Ad ROAS',
+      header: 'ROAS',
       align: 'right',
       sortValue: (r) => r.kpis.adRoas,
       renderCell: (r) => <span className="font-semibold text-[#1E3A8A]">{fmtDecimal2(r.kpis.adRoas)}x</span>,
       exportValue: (r) => r.kpis.adRoas,
       excelFormat: 'decimal2',
+    },
+    {
+      key: 'cpcCpm',
+      header: 'CPC / CPM',
+      align: 'right',
+      sortValue: (r) => resolveCpcOrCpm(r.kpis).value,
+      renderCell: (r) => {
+        const res = resolveCpcOrCpm(r.kpis);
+        if (res.value === null) return <span className="text-slate-400">—</span>;
+        return (
+          <span className="inline-flex items-baseline gap-1">
+            <span>{fmtCurrency(res.value)}</span>
+            <span className="text-[10px] font-semibold text-slate-400">{res.kind}</span>
+          </span>
+        );
+      },
+      exportValue: (r) => resolveCpcOrCpm(r.kpis).value,
+      excelFormat: 'currency',
+    },
+    {
+      key: 'rank',
+      header: 'Avg Rank',
+      align: 'right',
+      sortValue: (r) => r.kpis.avgAdRank,
+      renderCell: (r) => fmtRank(r.kpis.avgAdRank),
+      exportValue: (r) => r.kpis.avgAdRank,
+      excelFormat: 'rank1',
+    },
+    {
+      key: 'clicks',
+      header: 'Clicks',
+      align: 'right',
+      sortValue: (r) => r.kpis.clicks,
+      renderCell: (r) => fmtInt(r.kpis.clicks),
+      exportValue: (r) => r.kpis.clicks,
+      excelFormat: 'int',
+    },
+    {
+      key: 'ctr',
+      header: 'CTR%',
+      align: 'right',
+      sortValue: (r) => r.kpis.ctr,
+      renderCell: (r) => fmtPct(r.kpis.ctr),
+      exportValue: (r) => r.kpis.ctr,
+      excelFormat: 'pct',
+    },
+    {
+      key: 'acos',
+      header: 'ACOS%',
+      align: 'right',
+      sortValue: (r) => r.kpis.acos,
+      renderCell: (r) => fmtPct(r.kpis.acos),
+      exportValue: (r) => r.kpis.acos,
+      excelFormat: 'pct',
+    },
+    {
+      key: 'tacos',
+      header: 'TACOS%',
+      align: 'right',
+      sortValue: (r) => r.kpis.tacos,
+      renderCell: (r) => fmtPct(r.kpis.tacos),
+      exportValue: (r) => r.kpis.tacos,
+      excelFormat: 'pct',
+    },
+    {
+      key: 'orders',
+      header: 'Orders',
+      align: 'right',
+      sortValue: (r) => r.kpis.adOrders,
+      renderCell: (r) => fmtInt(r.kpis.adOrders),
+      exportValue: (r) => r.kpis.adOrders,
+      excelFormat: 'int',
     },
     {
       key: 'roasMom',
@@ -168,51 +233,6 @@ export const MomAnalyticsTab: React.FC<MomAnalyticsTabProps> = ({
       exportValue: (r) => r.roasMomDelta,
       excelFormat: 'decimal2',
     },
-    {
-      key: 'acos',
-      header: 'ACOS %',
-      align: 'right',
-      sortValue: (r) => r.kpis.acos,
-      renderCell: (r) => fmtPct(r.kpis.acos),
-      exportValue: (r) => r.kpis.acos,
-      excelFormat: 'pct',
-    },
-    {
-      key: 'tacos',
-      header: 'TACOS %',
-      align: 'right',
-      sortValue: (r) => r.kpis.tacos,
-      renderCell: (r) => fmtPct(r.kpis.tacos),
-      exportValue: (r) => r.kpis.tacos,
-      excelFormat: 'pct',
-    },
-    {
-      key: 'cpcCpm',
-      header: 'CPC / CPM',
-      align: 'right',
-      sortValue: (r) => resolveCpcOrCpm(r.kpis).value,
-      renderCell: (r) => {
-        const res = resolveCpcOrCpm(r.kpis);
-        if (res.value === null) return <span className="text-slate-400">—</span>;
-        return (
-          <span className="inline-flex items-baseline gap-1">
-            <span>{fmtCurrency(res.value)}</span>
-            <span className="text-[10px] font-semibold text-slate-400">{res.kind}</span>
-          </span>
-        );
-      },
-      exportValue: (r) => resolveCpcOrCpm(r.kpis).value,
-      excelFormat: 'currency',
-    },
-    {
-      key: 'rank',
-      header: 'Avg Rank',
-      align: 'right',
-      sortValue: (r) => r.kpis.avgAdRank,
-      renderCell: (r) => fmtRank(r.kpis.avgAdRank),
-      exportValue: (r) => r.kpis.avgAdRank,
-      excelFormat: 'rank1',
-    },
   ];
 
   const dimCols: TableColumn<DimensionSummaryRow>[] = [
@@ -222,32 +242,32 @@ export const MomAnalyticsTab: React.FC<MomAnalyticsTabProps> = ({
       sortValue: (r) => r.dimensionValue,
       renderCell: (r) => (
         <div>
-          <div className="font-semibold text-slate-900 max-w-[280px] truncate" title={r.dimensionValue}>
+          <div className="font-semibold text-slate-900 max-w-[240px] truncate" title={r.dimensionValue}>
             {r.dimensionValue}
           </div>
-          {r.secondaryLabel && <div className="text-[11px] text-slate-500">{r.secondaryLabel}</div>}
+          {r.secondaryLabel && <div className="text-[10.5px] text-slate-500">{r.secondaryLabel}</div>}
         </div>
       ),
       exportValue: (r) => r.dimensionValue,
       excelFormat: 'text',
     },
     {
+      key: 'impr',
+      header: 'Impr',
+      align: 'right',
+      sortValue: (r) => r.kpis.impressions,
+      renderCell: (r) => fmtInt(r.kpis.impressions),
+      exportValue: (r) => r.kpis.impressions,
+      excelFormat: 'int',
+    },
+    {
       key: 'spend',
-      header: 'Ad Spend',
+      header: 'Spend',
       align: 'right',
       sortValue: (r) => r.kpis.adSpend,
       renderCell: (r) => fmtCurrency(r.kpis.adSpend),
       exportValue: (r) => r.kpis.adSpend,
       excelFormat: 'currency',
-    },
-    {
-      key: 'spendMom',
-      header: 'Spend MoM %',
-      align: 'right',
-      sortValue: (r) => r.momSpendPct,
-      renderCell: (r) => fmtSignedPct(r.momSpendPct),
-      exportValue: (r) => r.momSpendPct,
-      excelFormat: 'pct',
     },
     {
       key: 'adSales',
@@ -268,36 +288,6 @@ export const MomAnalyticsTab: React.FC<MomAnalyticsTabProps> = ({
       excelFormat: 'currency',
     },
     {
-      key: 'salesMom',
-      header: 'Ad GMV MoM %',
-      align: 'right',
-      sortValue: (r) => r.momSalesPct,
-      renderCell: (r) => (
-        <span
-          className={`font-semibold ${
-            r.momSalesPct === null
-              ? 'text-slate-400'
-              : r.momSalesPct >= 0
-              ? 'text-emerald-700'
-              : 'text-rose-700'
-          }`}
-        >
-          {fmtSignedPct(r.momSalesPct)}
-        </span>
-      ),
-      exportValue: (r) => r.momSalesPct,
-      excelFormat: 'pct',
-    },
-    {
-      key: 'tacos',
-      header: 'TACOS %',
-      align: 'right',
-      sortValue: (r) => r.kpis.tacos,
-      renderCell: (r) => fmtPct(r.kpis.tacos),
-      exportValue: (r) => r.kpis.tacos,
-      excelFormat: 'pct',
-    },
-    {
       key: 'roas',
       header: 'ROAS',
       align: 'right',
@@ -305,54 +295,6 @@ export const MomAnalyticsTab: React.FC<MomAnalyticsTabProps> = ({
       renderCell: (r) => <span className="font-semibold text-[#1E3A8A]">{fmtDecimal2(r.kpis.adRoas)}x</span>,
       exportValue: (r) => r.kpis.adRoas,
       excelFormat: 'decimal2',
-    },
-    {
-      key: 'roasDelta',
-      header: 'ROAS Δ',
-      align: 'right',
-      sortValue: (r) => r.momRoasDelta,
-      renderCell: (r) => (
-        <span
-          className={
-            r.momRoasDelta === null
-              ? 'text-slate-400'
-              : r.momRoasDelta >= 0
-              ? 'text-emerald-700'
-              : 'text-rose-700'
-          }
-        >
-          {r.momRoasDelta === null ? '—' : `${r.momRoasDelta > 0 ? '+' : ''}${r.momRoasDelta.toFixed(2)}`}
-        </span>
-      ),
-      exportValue: (r) => r.momRoasDelta,
-      excelFormat: 'decimal2',
-    },
-    {
-      key: 'acos',
-      header: 'ACOS %',
-      align: 'right',
-      sortValue: (r) => r.kpis.acos,
-      renderCell: (r) => fmtPct(r.kpis.acos),
-      exportValue: (r) => r.kpis.acos,
-      excelFormat: 'pct',
-    },
-    {
-      key: 'ctr',
-      header: 'CTR %',
-      align: 'right',
-      sortValue: (r) => r.kpis.ctr,
-      renderCell: (r) => fmtPct(r.kpis.ctr),
-      exportValue: (r) => r.kpis.ctr,
-      excelFormat: 'pct',
-    },
-    {
-      key: 'clicks',
-      header: 'Clicks',
-      align: 'right',
-      sortValue: (r) => r.kpis.clicks,
-      renderCell: (r) => fmtInt(r.kpis.clicks),
-      exportValue: (r) => r.kpis.clicks,
-      excelFormat: 'int',
     },
     {
       key: 'cpcCpm',
@@ -373,6 +315,51 @@ export const MomAnalyticsTab: React.FC<MomAnalyticsTabProps> = ({
       excelFormat: 'currency',
     },
     {
+      key: 'rank',
+      header: 'Avg Rank',
+      align: 'right',
+      sortValue: (r) => r.kpis.avgAdRank,
+      renderCell: (r) => fmtRank(r.kpis.avgAdRank),
+      exportValue: (r) => r.kpis.avgAdRank,
+      excelFormat: 'rank1',
+    },
+    {
+      key: 'clicks',
+      header: 'Clicks',
+      align: 'right',
+      sortValue: (r) => r.kpis.clicks,
+      renderCell: (r) => fmtInt(r.kpis.clicks),
+      exportValue: (r) => r.kpis.clicks,
+      excelFormat: 'int',
+    },
+    {
+      key: 'ctr',
+      header: 'CTR%',
+      align: 'right',
+      sortValue: (r) => r.kpis.ctr,
+      renderCell: (r) => fmtPct(r.kpis.ctr),
+      exportValue: (r) => r.kpis.ctr,
+      excelFormat: 'pct',
+    },
+    {
+      key: 'acos',
+      header: 'ACOS%',
+      align: 'right',
+      sortValue: (r) => r.kpis.acos,
+      renderCell: (r) => fmtPct(r.kpis.acos),
+      exportValue: (r) => r.kpis.acos,
+      excelFormat: 'pct',
+    },
+    {
+      key: 'tacos',
+      header: 'TACOS%',
+      align: 'right',
+      sortValue: (r) => r.kpis.tacos,
+      renderCell: (r) => fmtPct(r.kpis.tacos),
+      exportValue: (r) => r.kpis.tacos,
+      excelFormat: 'pct',
+    },
+    {
       key: 'orders',
       header: 'Orders',
       align: 'right',
@@ -382,13 +369,25 @@ export const MomAnalyticsTab: React.FC<MomAnalyticsTabProps> = ({
       excelFormat: 'int',
     },
     {
-      key: 'rank',
-      header: 'Avg Rank',
+      key: 'roasDelta',
+      header: 'ROAS Δ',
       align: 'right',
-      sortValue: (r) => r.kpis.avgAdRank,
-      renderCell: (r) => fmtRank(r.kpis.avgAdRank),
-      exportValue: (r) => r.kpis.avgAdRank,
-      excelFormat: 'rank1',
+      sortValue: (r) => r.momRoasDelta,
+      renderCell: (r) => (
+        <span
+          className={
+            r.momRoasDelta === null
+              ? 'text-slate-400'
+              : r.momRoasDelta >= 0
+              ? 'text-emerald-700 font-semibold'
+              : 'text-rose-700 font-semibold'
+          }
+        >
+          {r.momRoasDelta === null ? '—' : `${r.momRoasDelta > 0 ? '+' : ''}${r.momRoasDelta.toFixed(2)}`}
+        </span>
+      ),
+      exportValue: (r) => r.momRoasDelta,
+      excelFormat: 'decimal2',
     },
   ];
 
@@ -400,9 +399,28 @@ export const MomAnalyticsTab: React.FC<MomAnalyticsTabProps> = ({
 
   return (
     <div className="flex flex-col gap-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-bold text-[#1E3A8A]">Month-over-Month Analytics</h2>
+          <p className="text-xs text-slate-500">
+            Calendar-ordered monthly trajectory and dimension comparison across uploaded months
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => void handleExportTab()}
+          disabled={isExporting}
+          className="px-3.5 py-2 text-xs font-semibold text-white bg-[#1D4ED8] hover:bg-[#1E3A8A] disabled:bg-slate-300 rounded-lg shadow-xs transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5 cursor-pointer"
+        >
+          <Download className="w-3.5 h-3.5" />
+          {isExporting ? 'Exporting...' : 'Export MoM Analytics (.xlsx)'}
+        </button>
+      </div>
+
       <DataTable
         title="Chronological Month-over-Month Trajectory"
-        subtitle="Calendar-ordered monthly performance (sorted by year and month) with MoM deltas"
+        subtitle="Compact metrics starting with Impressions, Spend, Ad GMV, Overall Sales, ROAS, CPC / CPM & Avg Rank"
         data={monthlySummary}
         columns={monthlyCols}
         defaultSortKey="month"
@@ -410,18 +428,19 @@ export const MomAnalyticsTab: React.FC<MomAnalyticsTabProps> = ({
         exportFileName="Instamart_Monthly_MoM"
       />
 
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-white border border-[#E2E8F0] rounded-lg px-4 py-3">
-        <div className="flex items-center gap-1.5 flex-wrap">
-          <span className="text-xs font-semibold text-slate-500 mr-1">Dimension Breakdown:</span>
+      {/* Light-tinted shadowed Dimension Tabs */}
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-gradient-to-r from-blue-50/80 via-sky-50/70 to-white border border-blue-200/80 rounded-xl px-4 py-3 shadow-sm">
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className="text-xs font-bold text-[#1E3A8A] mr-1">Dimension Tabs:</span>
           {DIMENSION_OPTIONS.map((opt) => (
             <button
               key={opt.key}
               type="button"
               onClick={() => setSelectedDimension(opt.key)}
-              className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all whitespace-nowrap shrink-0 cursor-pointer ${
                 selectedDimension === opt.key
-                  ? 'bg-[#1D4ED8] text-white'
-                  : 'bg-[#F8FAFC] text-slate-600 border border-[#E2E8F0] hover:text-[#1E3A8A]'
+                  ? 'bg-[#1D4ED8] text-white shadow-sm ring-1 ring-[#1D4ED8]'
+                  : 'bg-white text-[#1E3A8A] border border-blue-200/90 shadow-xs hover:bg-blue-50 hover:border-blue-300'
               }`}
             >
               {opt.label}
@@ -429,23 +448,23 @@ export const MomAnalyticsTab: React.FC<MomAnalyticsTabProps> = ({
           ))}
         </div>
 
-        <div className="text-xs text-slate-600">
+        <div className="text-xs text-slate-600 bg-white/90 px-2.5 py-1 rounded-md border border-blue-100">
           Comparing <span className="font-semibold text-[#1E3A8A]">{focusLabel}</span>
           {priorYm ? (
             <>
               {' '}
               vs. <span className="font-semibold text-slate-800">{priorLabel}</span>
-              {!exactAdjacent && ' (nearest prior month in dataset)'}
+              {!exactAdjacent && ' (nearest prior month)'}
             </>
           ) : (
-            ' (upload 2+ months for MoM comparison)'
+            ' (upload 2+ months to compare)'
           )}
         </div>
       </div>
 
       <DataTable
         title={`${DIMENSION_OPTIONS.find((d) => d.key === selectedDimension)?.label} MoM Performance`}
-        subtitle="Includes MoM Spend %, GMV %, and ROAS Δ against the prior period"
+        subtitle="Metrics ordered: Impr, Spend, Ad GMV, Overall Sales, ROAS, CPC / CPM, Avg Rank & efficiency breakdown"
         data={dimensionRows}
         columns={dimCols}
         searchPlaceholder="Filter dimension..."

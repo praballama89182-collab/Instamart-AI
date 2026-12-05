@@ -213,6 +213,22 @@ function buildDateParts(year: number, monthNum: number, day: number): ParsedDate
   };
 }
 
+function parseExcelSerial(serial: number): ParsedDateParts | null {
+  const ssf = XLSX.SSF ?? (XLSX as unknown as { default?: typeof XLSX }).default?.SSF;
+  if (ssf?.parse_date_code) {
+    const parsed = ssf.parse_date_code(serial);
+    if (parsed && parsed.y && parsed.m && parsed.d) {
+      return buildDateParts(parsed.y, parsed.m, parsed.d);
+    }
+  }
+  const utcMs = Date.UTC(1899, 11, 30) + Math.floor(serial) * 86400000;
+  const dt = new Date(utcMs);
+  if (!Number.isNaN(dt.getTime())) {
+    return buildDateParts(dt.getUTCFullYear(), dt.getUTCMonth() + 1, dt.getUTCDate());
+  }
+  return null;
+}
+
 export function parseFlexibleDate(val: unknown): ParsedDateParts | null {
   if (isBlankOrSentinel(val)) return null;
 
@@ -221,20 +237,16 @@ export function parseFlexibleDate(val: unknown): ParsedDateParts | null {
   }
 
   if (typeof val === 'number' && val > 20000 && val < 85000) {
-    const parsed = XLSX.SSF.parse_date_code(val);
-    if (parsed && parsed.y && parsed.m && parsed.d) {
-      return buildDateParts(parsed.y, parsed.m, parsed.d);
-    }
+    const parsed = parseExcelSerial(val);
+    if (parsed) return parsed;
   }
 
   const s = String(val).trim();
   if (/^\d{5}(\.\d+)?$/.test(s)) {
     const serial = Number(s);
     if (serial > 20000 && serial < 85000) {
-      const parsed = XLSX.SSF.parse_date_code(serial);
-      if (parsed && parsed.y && parsed.m && parsed.d) {
-        return buildDateParts(parsed.y, parsed.m, parsed.d);
-      }
+      const parsed = parseExcelSerial(serial);
+      if (parsed) return parsed;
     }
   }
 
@@ -516,6 +528,35 @@ export async function parseAdFile(file: File): Promise<{
     const keyword = cleanString(pickField(record, ['KEYWORD', 'SEARCH_TERM', 'TARGET_KEYWORD']), '');
     const matchTypeRaw = cleanString(pickField(record, ['MATCH_TYPE', 'TARGETING_TYPE']), '');
     const matchType = formatEnumLabel(matchTypeRaw, ['KEYWORD_MATCH_TYPE_', 'MATCH_TYPE_']);
+    const goal = cleanString(pickField(record, ['GOAL']), 'NA');
+    const budgetType = cleanString(pickField(record, ['BUDGET_TYPE']), 'Daily');
+    const targeting = cleanString(pickField(record, ['TARGETING']), '');
+    const bidBoosterCategory = cleanString(pickField(record, ['BID_BOOSTER_CATEGORY']), 'NA');
+    const bidBoosterPerc = cleanString(pickField(record, ['BID_BOOSTER_PERC']), 'NA');
+    const eCpm = parseNullableNumber(pickField(record, ['ECPM']));
+    const eCpc = parseNullableNumber(pickField(record, ['ECPC']));
+    const totalBudget = parseNumber(pickField(record, ['TOTAL_BUDGET', 'DAILY_BUDGET', 'BUDGET']), 0);
+    const brandedSearchesClicks = parseNumber(
+      pickField(record, ['BRANDED_SEARCHES_CLICKS', 'BRANDED_CLICKS']),
+      0
+    );
+    const a2cRate = parsePercentToPctPoints(
+      pickField(record, ['A2C_RATE', 'ATC_RATE']),
+      atc,
+      clicks
+    );
+    const totalRoi = parseNumber(
+      pickField(record, ['TOTAL_ROI', 'ROI']),
+      budgetConsumed > 0 ? totalGmv / budgetConsumed : 0
+    );
+    const directRoi7d = parseNumber(
+      pickField(record, ['TOTAL_DIRECT_ROI_7_DAYS', 'DIRECT_ROI_7_DAYS']),
+      budgetConsumed > 0 ? directGmv7d / budgetConsumed : 0
+    );
+    const directRoi14d = parseNumber(
+      pickField(record, ['TOTAL_DIRECT_ROI_14_DAYS', 'DIRECT_ROI_14_DAYS']),
+      budgetConsumed > 0 ? directGmv14d / budgetConsumed : 0
+    );
 
     const l1Category = formatCategoryLabel(
       cleanString(pickField(record, ['L1_CATEGORY', 'L1', 'CATEGORY_L1', 'CATEGORY']), ''),
@@ -546,6 +587,8 @@ export async function parseAdFile(file: File): Promise<{
 
     rows.push({
       sourceFile: file.name,
+      TAB_NAME: firstSheetName || 'CSV',
+      METRICS_DATE_RAW: cleanString(rawDate, dateParts.iso),
       Date: dateParts.iso,
       _date_dt: dateParts.timestamp,
       Year: dateParts.year,
@@ -555,6 +598,19 @@ export async function parseAdFile(file: File): Promise<{
       Day: dateParts.day,
       CAMPAIGN_START_DATE: startParsed?.iso,
       CAMPAIGN_END_DATE: endParsed?.iso,
+      GOAL: goal,
+      BUDGET_TYPE: budgetType,
+      TARGETING: targeting,
+      BID_BOOSTER_CATEGORY: bidBoosterCategory,
+      BID_BOOSTER_PERC: bidBoosterPerc,
+      eCPM: eCpm,
+      eCPC: eCpc,
+      TOTAL_BUDGET: totalBudget,
+      BRANDED_SEARCHES_CLICKS: brandedSearchesClicks,
+      A2C_RATE: a2cRate,
+      TOTAL_ROI: totalRoi,
+      TOTAL_DIRECT_ROI_7_DAYS: directRoi7d,
+      TOTAL_DIRECT_ROI_14_DAYS: directRoi14d,
       _budget_consumed: budgetConsumed,
       _impressions: impressions,
       _clicks: clicks,
