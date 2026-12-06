@@ -489,7 +489,6 @@ export default function App() {
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-slate-900 flex flex-col">
       <Header
-        activeTab={activeTab}
         onSelectTab={setActiveTab}
         monthsAsc={monthsAsc}
         globalMonth={globalMonth}
@@ -502,6 +501,7 @@ export default function App() {
       <main className="flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-6 py-5">
         <DashboardTabs
           activeTab={activeTab}
+          onSelectTab={setActiveTab}
           adSlots={adSlots}
           salesSlots={salesSlots}
           inventorySlot={inventorySlot}

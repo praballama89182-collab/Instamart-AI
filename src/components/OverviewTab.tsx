@@ -27,7 +27,6 @@ import {
 import { LocalPeriodFilterBar } from '@/src/components/LocalPeriodFilterBar';
 import { KpiCardGrid } from '@/src/components/KpiCardGrid';
 import { BarTrendChart } from '@/src/components/BarTrendChart';
-import { PieChartCard } from '@/src/components/PieChartCard';
 import { DataTable, type TableColumn } from '@/src/components/DataTable';
 
 interface OverviewTabProps {
@@ -98,16 +97,6 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
 
   const dailySeries = useMemo(
     () => buildDailySeries(filteredAds, filteredSales, attributionMode),
-    [filteredAds, filteredSales, attributionMode]
-  );
-
-  const productCategorySummary = useMemo(
-    () => buildDimensionSummary(filteredAds, filteredSales, 'PRODUCT_CATEGORY', attributionMode),
-    [filteredAds, filteredSales, attributionMode]
-  );
-
-  const productSubtypeSummary = useMemo(
-    () => buildDimensionSummary(filteredAds, filteredSales, 'PRODUCT_SUBTYPE', attributionMode),
     [filteredAds, filteredSales, attributionMode]
   );
 
@@ -272,19 +261,35 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
         <div>
           <h2 className="text-lg font-bold text-[#1E3A8A]">Executive Overview</h2>
           <p className="text-xs text-slate-500">
-            Portfolio KPIs, daily pacing, category mix &amp; city performance ({scopeLabel})
+            Portfolio KPIs, daily pacing &amp; city performance ({scopeLabel})
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => void handleExportOverview()}
-          disabled={isExporting}
-          className="px-3.5 py-2 text-xs font-semibold text-white bg-[#1D4ED8] hover:bg-[#1E3A8A] disabled:bg-slate-300 rounded-lg shadow-xs transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5 cursor-pointer"
-        >
-          <Download className="w-3.5 h-3.5" />
-          {isExporting ? 'Exporting...' : 'Export Overview (.xlsx)'}
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="hidden sm:flex items-center gap-1.5 text-[11px] font-medium text-slate-500 mr-1">
+            <a href="#overview-kpis" className="hover:text-[#1D4ED8]">
+              KPIs
+            </a>
+            <span aria-hidden="true">·</span>
+            <a href="#overview-pacing" className="hover:text-[#1D4ED8]">
+              Daily Pacing
+            </a>
+            <span aria-hidden="true">·</span>
+            <a href="#overview-cities" className="hover:text-[#1D4ED8]">
+              City Breakdown
+            </a>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => void handleExportOverview()}
+            disabled={isExporting}
+            className="px-3.5 py-2 text-xs font-semibold text-white bg-[#1D4ED8] hover:bg-[#1E3A8A] disabled:bg-slate-300 rounded-lg shadow-xs transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5 cursor-pointer"
+          >
+            <Download className="w-3.5 h-3.5" />
+            {isExporting ? 'Exporting...' : 'Export Overview (.xlsx)'}
+          </button>
+        </div>
       </div>
 
       <LocalPeriodFilterBar
@@ -312,57 +317,44 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
         </div>
       )}
 
-      <KpiCardGrid current={currentKpis} previous={priorKpis} priorLabel={priorLabel} />
+      <div id="overview-kpis">
+        <KpiCardGrid current={currentKpis} previous={priorKpis} priorLabel={priorLabel} />
+      </div>
 
-      <BarTrendChart
-        title="Daily Revenue, Ad Spend & 7-Day Moving Average"
-        subtitle="Toggle between Revenue/Spend, ROAS/ACOS/TACOS efficiency, and Clicks/Orders volume"
-        data={dailySeries.map((d) => ({
-          label: d.label,
-          subLabel: d.date,
-          adSpend: d.adSpend,
-          adSales: d.adSales,
-          overallSales: d.overallSales,
-          roas: d.roas,
-          acos: d.acos,
-          tacos: d.tacos,
-          impressions: d.impressions,
-          clicks: d.clicks,
-          orders: d.adOrders,
-          movingAvgSales: d.movingAvgSales,
-        }))}
-      />
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <PieChartCard
-          title="Revenue Share by Product Category"
-          subtitle="Selfie Sticks vs. Ring Lights (Overall / Ad GMV)"
-          slices={productCategorySummary.map((r) => ({
-            label: r.dimensionValue,
-            value: currentKpis.hasExternalSales ? r.kpis.overallSales : r.kpis.adSales,
-          }))}
-        />
-        <PieChartCard
-          title="Revenue Share by Product Sub-Type"
-          subtitle="Selfie Stick with Tripod · Ring Light with Stand · Ring Light without Stand"
-          slices={productSubtypeSummary.map((r) => ({
-            label: r.dimensionValue,
-            value: currentKpis.hasExternalSales ? r.kpis.overallSales : r.kpis.adSales,
+      <div id="overview-pacing">
+        <BarTrendChart
+          title="Daily Revenue, Ad Spend & 7-Day Moving Average"
+          subtitle="Toggle between Revenue/Spend, ROAS/ACOS/TACOS efficiency, and Clicks/Orders volume"
+          data={dailySeries.map((d) => ({
+            label: d.label,
+            subLabel: d.date,
+            adSpend: d.adSpend,
+            adSales: d.adSales,
+            overallSales: d.overallSales,
+            roas: d.roas,
+            acos: d.acos,
+            tacos: d.tacos,
+            impressions: d.impressions,
+            clicks: d.clicks,
+            orders: d.adOrders,
+            movingAvgSales: d.movingAvgSales,
           }))}
         />
       </div>
 
-      <DataTable
-        title="City Performance Breakdown"
-        subtitle="Ad Spend, Ad GMV, Overall Sales, Organic Sales, ROAS, and TACOS across delivery cities"
-        data={citySummary}
-        columns={cityColumns}
-        searchPlaceholder="Search city..."
-        searchFilter={(r, q) => r.dimensionValue.toLowerCase().includes(q)}
-        defaultSortKey="overallSales"
-        exportFileName="Instamart_City_Overview"
-        pageSize={15}
-      />
+      <div id="overview-cities">
+        <DataTable
+          title="City Performance Breakdown"
+          subtitle="Ad Spend, Ad GMV, Overall Sales, Organic Sales, ROAS, and TACOS across delivery cities"
+          data={citySummary}
+          columns={cityColumns}
+          searchPlaceholder="Search city..."
+          searchFilter={(r, q) => r.dimensionValue.toLowerCase().includes(q)}
+          defaultSortKey="overallSales"
+          exportFileName="Instamart_City_Overview"
+          pageSize={15}
+        />
+      </div>
     </div>
   );
 };

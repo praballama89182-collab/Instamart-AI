@@ -298,6 +298,23 @@ export interface CampaignKeywordNode {
   keywords: KeywordChildRow[];
 }
 
+export interface AdPropertyKeywordChild {
+  keyword: string;
+  matchType: string;
+  adProperty: string;
+  kpis: KpiMetrics;
+  spendShareInPropertyPct: number;
+}
+
+export interface AdPropertyHierarchyNode {
+  adTypeCombined: string;
+  kpis: KpiMetrics;
+  spendSharePct: number;
+  hasKeywords: boolean;
+  keywordCount: number;
+  keywords: AdPropertyKeywordChild[];
+}
+
 export interface CannibalizationCampaignDetail {
   campaignName: string;
   campaignId: string;
@@ -385,6 +402,12 @@ export interface InventoryForecastRow {
   facilityCount: number;
   last30dUnits: number;
   last30dGmv: number;
+  overallSales: number;
+  adSpend: number;
+  adSales: number;
+  adRoas: number;
+  tacos: number;
+  asp: number | null;
   drr: number; // Daily Run Rate (units/day)
   warehouseQty: number;
   darkstoreQty: number;
@@ -404,6 +427,8 @@ export interface InventoryForecastRow {
 
 export interface InventoryForecastResult {
   velocitySource: 'Overall Sales' | 'Inventory 30d' | 'Ad Orders' | 'None';
+  hasSalesMapped: boolean;
+  hasAdsMapped: boolean;
   windowDays: number;
   windowStartIso: string | null;
   windowEndIso: string | null;
@@ -413,6 +438,7 @@ export interface InventoryForecastResult {
   byProductCategory: InventoryForecastRow[];
   byProductSubType: InventoryForecastRow[];
   byCity: InventoryForecastRow[];
+  byZone: InventoryForecastRow[];
 }
 
 export type GrowthQuadrant = 'Stars' | 'Cash Cows' | 'Question Marks' | 'Dogs / Watchlist';

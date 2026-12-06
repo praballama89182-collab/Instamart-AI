@@ -3,7 +3,6 @@ import { Download } from 'lucide-react';
 import type { DashboardTabId, MonthDescriptor } from '@/src/types/instamart';
 
 interface HeaderProps {
-  activeTab: DashboardTabId;
   onSelectTab: (tab: DashboardTabId) => void;
   monthsAsc: MonthDescriptor[];
   globalMonth: string;
@@ -13,18 +12,7 @@ interface HeaderProps {
   isExporting: boolean;
 }
 
-const NAV_ITEMS: Array<{ id: DashboardTabId; label: string }> = [
-  { id: 'overview', label: 'Overview' },
-  { id: 'product', label: 'Product Analysis' },
-  { id: 'insights', label: 'Campaigns Insights' },
-  { id: 'mom', label: 'MoM Analytics' },
-  { id: 'trends', label: 'Trends' },
-  { id: 'inventory', label: 'Inventory' },
-  { id: 'growth', label: 'Growth Matrix' },
-];
-
 export const Header: React.FC<HeaderProps> = ({
-  activeTab,
   onSelectTab,
   monthsAsc,
   globalMonth,
@@ -45,30 +33,6 @@ export const Header: React.FC<HeaderProps> = ({
           <span className="w-2.5 h-2.5 rounded-sm bg-[#1D4ED8] inline-block shrink-0" />
           <span>Instamart AI Merger</span>
         </button>
-
-        {/* Single-line Section Navigation */}
-        <nav
-          aria-label="Primary dashboard sections"
-          className="flex items-center gap-1 overflow-x-auto custom-scrollbar py-1"
-        >
-          {NAV_ITEMS.map((item) => {
-            const isActive = activeTab === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => onSelectTab(item.id)}
-                className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                  isActive
-                    ? 'bg-[#1E3A8A] text-white shadow-xs'
-                    : 'text-slate-600 hover:text-[#1E3A8A] hover:bg-blue-50/70'
-                }`}
-              >
-                {item.label}
-              </button>
-            );
-          })}
-        </nav>
 
         {/* Global Month Selector & Consolidated Master Workbook Export */}
         <div className="flex items-center gap-2 shrink-0">
@@ -104,3 +68,4 @@ export const Header: React.FC<HeaderProps> = ({
     </header>
   );
 };
+

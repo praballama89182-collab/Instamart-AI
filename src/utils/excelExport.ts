@@ -19,6 +19,7 @@ import {
   getAdSalesByMode,
   getPriorRawMonth,
 } from '@/src/analytics/analytics';
+import { buildAdPropertyKeywordsHierarchy } from '@/src/analytics/adPropertyKeywordsAnalytics';
 import { buildCampaignKeywordsHierarchy } from '@/src/analytics/campaignKeywordsAnalytics';
 import { buildKeywordAnalytics, type KeywordInsightRow } from '@/src/analytics/keywordAnalytics';
 import { detectKeywordCannibalization } from '@/src/analytics/keywordCannibalization';
@@ -692,6 +693,37 @@ export async function exportCampaignsInsightsWorkbook(params: {
     adTypes.map((c) => kpiToRow(c.dimensionValue, c.kpis, { spendShare: c.spendSharePct }))
   );
 
+  const adPropHierarchy = buildAdPropertyKeywordsHierarchy(adRows, mode);
+  const flatAdPropKws: Array<Record<string, string | number | null>> = [];
+  for (const prop of adPropHierarchy) {
+    if (!prop.hasKeywords) continue;
+    for (const kw of prop.keywords) {
+      flatAdPropKws.push(
+        kpiToRow(kw.keyword, kw.kpis, {
+          adTypeCombined: prop.adTypeCombined,
+          keyword: kw.keyword,
+          matchType: kw.matchType,
+          propSpendShare: kw.spendShareInPropertyPct,
+        })
+      );
+    }
+  }
+  if (flatAdPropKws.length > 0) {
+    addStyledSheet(
+      wb,
+      usedNames,
+      'Ad Property-Keyword Map',
+      [
+        { header: 'Ad Property / Match Type', key: 'adTypeCombined', format: 'text', minWidth: 28 },
+        { header: 'Keyword (By Spend)', key: 'keyword', format: 'text', minWidth: 24 },
+        { header: 'Match Type', key: 'matchType', format: 'text', minWidth: 13 },
+        { header: '% of Prop Spend', key: 'propSpendShare', format: 'pct', minWidth: 14 },
+        ...AD_ONLY_KPI_COLS,
+      ],
+      flatAdPropKws
+    );
+  }
+
   // Keyword Intelligence Sheets
   const kwAnalytics = buildKeywordAnalytics(adRows, mode);
   const kwSheetCols: ExcelColumnDef[] = [
@@ -1055,6 +1087,20 @@ export async function exportInventoryWorkbook(params: {
     targetCoverDays,
   });
 
+  const crossReportCols: ExcelColumnDef[] = [
+    ...(invForecast.hasSalesMapped
+      ? [{ header: 'Overall GMV (₹)', key: 'overallSales', format: 'currency' as const, minWidth: 15 }]
+      : []),
+    ...(invForecast.hasAdsMapped
+      ? [
+          { header: 'Ad Spend (₹)', key: 'adSpend', format: 'currency' as const, minWidth: 14 },
+          { header: 'Ad GMV (₹)', key: 'adSales', format: 'currency' as const, minWidth: 14 },
+          { header: 'ROAS', key: 'adRoas', format: 'decimal2' as const, minWidth: 10 },
+          { header: 'TACOS %', key: 'tacos', format: 'pct' as const, minWidth: 10 },
+        ]
+      : []),
+  ];
+
   const forecastBaseCols: ExcelColumnDef[] = [
     { header: `Last ${invForecast.windowDays}d Sales (Units)`, key: 'last30dUnits', format: 'int', minWidth: 17 },
     { header: `Last ${invForecast.windowDays}d GMV (₹)`, key: 'last30dGmv', format: 'currency', minWidth: 16 },
@@ -1064,6 +1110,7 @@ export async function exportInventoryWorkbook(params: {
       ? [{ header: 'Darkstore Qty', key: 'darkstoreQty', format: 'int' as const, minWidth: 13 }]
       : []),
     { header: 'Total Inv', key: 'totalInv', format: 'int', minWidth: 12 },
+    { header: 'Open POs', key: 'openPos', format: 'int', minWidth: 10 },
     { header: 'Open PO Qty', key: 'openPoQty', format: 'int', minWidth: 12 },
     { header: 'DOH (Days)', key: 'dohDays', format: 'rank1', minWidth: 11 },
     { header: 'Cover w/ PO (Days)', key: 'dohWithPoDays', format: 'rank1', minWidth: 15 },
@@ -1077,22 +1124,40 @@ export async function exportInventoryWorkbook(params: {
     { header: 'Item / Product Name', key: 'name', format: 'text', minWidth: 32 },
     { header: 'Item / Product ID', key: 'skuCode', format: 'text', minWidth: 16 },
     { header: 'Details', key: 'subLabel', format: 'text', minWidth: 26 },
+    { header: 'Facilities', key: 'facilityCount', format: 'int', minWidth: 11 },
     ...forecastBaseCols,
+    ...(invForecast.hasSalesMapped
+      ? [
+          { header: 'Overall GMV (₹)', key: 'overallSales', format: 'currency' as const, minWidth: 15 },
+          { header: 'ASP (₹)', key: 'asp', format: 'currency' as const, minWidth: 12 },
+        ]
+      : []),
+    ...(invForecast.hasAdsMapped
+      ? [
+          { header: 'Ad Spend (₹)', key: 'adSpend', format: 'currency' as const, minWidth: 14 },
+          { header: 'Ad GMV (₹)', key: 'adSales', format: 'currency' as const, minWidth: 14 },
+          { header: 'ROAS', key: 'adRoas', format: 'decimal2' as const, minWidth: 10 },
+          { header: 'TACOS %', key: 'tacos', format: 'pct' as const, minWidth: 10 },
+        ]
+      : []),
   ];
 
-  const forecastCols: ExcelColumnDef[] = [
-    { header: 'Entity', key: 'name', format: 'text', minWidth: 30 },
-    { header: 'Details', key: 'subLabel', format: 'text', minWidth: 26 },
+  const buildEntityForecastCols = (entityHeader: string): ExcelColumnDef[] => [
+    { header: entityHeader, key: 'name', format: 'text', minWidth: 26 },
+    { header: 'Details', key: 'subLabel', format: 'text', minWidth: 22 },
+    { header: 'SKUs', key: 'skuCount', format: 'int', minWidth: 10 },
     ...forecastBaseCols,
+    ...crossReportCols,
   ];
 
   addStyledSheet(wb, usedNames, 'Forecast SKU', forecastSkuCols, invForecast.byProduct.map((r) => ({ ...r })));
-  addStyledSheet(wb, usedNames, 'Forecast Category', forecastCols, invForecast.byProductCategory.map((r) => ({ ...r })));
-  addStyledSheet(wb, usedNames, 'Forecast Product Type', forecastCols, invForecast.byProductSubType.map((r) => ({ ...r })));
-  addStyledSheet(wb, usedNames, 'Forecast City', forecastCols, invForecast.byCity.map((r) => ({ ...r })));
+  addStyledSheet(wb, usedNames, 'Forecast Category', buildEntityForecastCols('Product Category'), invForecast.byProductCategory.map((r) => ({ ...r })));
+  addStyledSheet(wb, usedNames, 'Forecast Product Type', buildEntityForecastCols('Product Type'), invForecast.byProductSubType.map((r) => ({ ...r })));
+  addStyledSheet(wb, usedNames, 'Forecast City', buildEntityForecastCols('City'), invForecast.byCity.map((r) => ({ ...r })));
+  addStyledSheet(wb, usedNames, 'Forecast Zone', buildEntityForecastCols('Zone'), invForecast.byZone.map((r) => ({ ...r })));
 
-  const dimCols: ExcelColumnDef[] = [
-    { header: 'Name', key: 'name', format: 'text', minWidth: 24 },
+  const facilityDimCols: ExcelColumnDef[] = [
+    { header: 'Facility Name', key: 'name', format: 'text', minWidth: 24 },
     { header: 'SKUs', key: 'skuCount', format: 'int', minWidth: 10 },
     { header: 'WH Qty', key: 'warehouseQty', format: 'int', minWidth: 12 },
     ...(inv.summary.hasDarkstoreData
@@ -1108,20 +1173,7 @@ export async function exportInventoryWorkbook(params: {
     { header: 'Potential GMV Loss (₹)', key: 'potentialGmvLoss', format: 'currency', minWidth: 18 },
   ];
 
-  addStyledSheet(
-    wb,
-    usedNames,
-    'Cover by SKU',
-    [
-      { header: 'Item / Product Name', key: 'name', format: 'text', minWidth: 32 },
-      { header: 'Item / Product ID', key: 'skuCode', format: 'text', minWidth: 16 },
-      ...dimCols.slice(1),
-    ],
-    inv.byProduct.map((p) => ({ ...p }))
-  );
-  addStyledSheet(wb, usedNames, 'Cover by Zone', dimCols, inv.byZone.map((z) => ({ ...z })));
-  addStyledSheet(wb, usedNames, 'Cover by City', dimCols, inv.byCity.map((c) => ({ ...c })));
-  addStyledSheet(wb, usedNames, 'Cover by Facility', dimCols, inv.byFacility.map((f) => ({ ...f })));
+  addStyledSheet(wb, usedNames, 'Cover by Facility', facilityDimCols, inv.byFacility.map((f) => ({ ...f })));
 
   addStyledSheet(
     wb,
@@ -1434,6 +1486,19 @@ export async function exportMasterWorkbook(params: {
       adRows,
       targetCoverDays: 30,
     });
+    const forecastCrossMasterCols: ExcelColumnDef[] = [
+      ...(invForecast.hasSalesMapped
+        ? [{ header: 'Overall GMV (₹)', key: 'overallSales', format: 'currency' as const, minWidth: 15 }]
+        : []),
+      ...(invForecast.hasAdsMapped
+        ? [
+            { header: 'Ad Spend (₹)', key: 'adSpend', format: 'currency' as const, minWidth: 14 },
+            { header: 'Ad GMV (₹)', key: 'adSales', format: 'currency' as const, minWidth: 14 },
+            { header: 'ROAS', key: 'adRoas', format: 'decimal2' as const, minWidth: 10 },
+            { header: 'TACOS %', key: 'tacos', format: 'pct' as const, minWidth: 10 },
+          ]
+        : []),
+    ];
     const forecastBaseMasterCols: ExcelColumnDef[] = [
       { header: `Last ${invForecast.windowDays}d Sales (Units)`, key: 'last30dUnits', format: 'int', minWidth: 16 },
       { header: 'DRR (Units/Day)', key: 'drr', format: 'decimal2', minWidth: 14 },
@@ -1442,6 +1507,7 @@ export async function exportMasterWorkbook(params: {
         ? [{ header: 'Darkstore Qty', key: 'darkstoreQty', format: 'int' as const, minWidth: 13 }]
         : []),
       { header: 'Total Inv', key: 'totalInv', format: 'int', minWidth: 12 },
+      { header: 'Open POs', key: 'openPos', format: 'int', minWidth: 10 },
       { header: 'Open PO Qty', key: 'openPoQty', format: 'int', minWidth: 12 },
       { header: 'DOH (Days)', key: 'dohDays', format: 'rank1', minWidth: 11 },
       { header: 'Cover w/ PO (Days)', key: 'dohWithPoDays', format: 'rank1', minWidth: 15 },
@@ -1449,6 +1515,7 @@ export async function exportMasterWorkbook(params: {
       { header: 'Reorder Qty (30d)', key: 'suggestedReorderQty', format: 'int', minWidth: 15 },
       { header: 'Status', key: 'status', format: 'text', minWidth: 18 },
       { header: 'Potential GMV Loss (₹)', key: 'potentialGmvLoss', format: 'currency', minWidth: 18 },
+      ...forecastCrossMasterCols,
     ];
     const forecastSkuMasterCols: ExcelColumnDef[] = [
       { header: 'Item / Product Name', key: 'name', format: 'text', minWidth: 32 },
@@ -1457,12 +1524,14 @@ export async function exportMasterWorkbook(params: {
       ...forecastBaseMasterCols,
     ];
     const forecastCols: ExcelColumnDef[] = [
-      { header: 'Entity', key: 'name', format: 'text', minWidth: 30 },
-      { header: 'Details', key: 'subLabel', format: 'text', minWidth: 26 },
+      { header: 'Entity', key: 'name', format: 'text', minWidth: 28 },
+      { header: 'Details', key: 'subLabel', format: 'text', minWidth: 24 },
+      { header: 'SKUs', key: 'skuCount', format: 'int', minWidth: 10 },
       ...forecastBaseMasterCols,
     ];
     addStyledSheet(wb, usedNames, 'Inv Forecast (SKU)', forecastSkuMasterCols, invForecast.byProduct.map((r) => ({ ...r })));
     addStyledSheet(wb, usedNames, 'Inv Forecast (Category)', forecastCols, [...invForecast.byProductCategory, ...invForecast.byProductSubType].map((r) => ({ ...r })));
+    addStyledSheet(wb, usedNames, 'Inv Forecast (City & Zone)', forecastCols, [...invForecast.byCity, ...invForecast.byZone].map((r) => ({ ...r })));
   }
 
   // 12. Merged Ads Data (Exact Consolidated Master schema matching user's reference sheet)

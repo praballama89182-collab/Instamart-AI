@@ -1,12 +1,19 @@
-import React, { useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   Box,
+  Boxes,
+  CalendarRange,
   ChevronDown,
   ChevronUp,
   FileSpreadsheet,
   FileText,
   FolderOpen,
+  Grid2x2,
+  LayoutDashboard,
+  Megaphone,
+  Package,
   Sparkles,
+  TrendingUp,
   Upload,
 } from 'lucide-react';
 import type {
@@ -32,6 +39,7 @@ const ACCEPTED_EXTENSIONS = '.csv,.xlsx,.xls,.xlsb,.xlsm';
 
 interface DashboardTabsProps {
   activeTab: DashboardTabId;
+  onSelectTab: (tab: DashboardTabId) => void;
   adSlots: FileSlot[];
   salesSlots: FileSlot[];
   inventorySlot: FileSlot;
@@ -58,6 +66,7 @@ interface DashboardTabsProps {
 
 export const DashboardTabs: React.FC<DashboardTabsProps> = ({
   activeTab,
+  onSelectTab,
   adSlots,
   salesSlots,
   inventorySlot,
@@ -94,6 +103,49 @@ export const DashboardTabs: React.FC<DashboardTabsProps> = ({
   const adLoadedCount = adSlots.filter((s) => s.fileName !== null && !s.error).length;
   const salesLoadedCount = salesSlots.filter((s) => s.fileName !== null && !s.error).length;
   const invLoadedCount = inventorySlot.fileName !== null && !inventorySlot.error ? 1 : 0;
+
+  const navTabs = useMemo(() => {
+    const productSet = new Set<string>();
+    const campaignSet = new Set<string>();
+    for (const r of adRows) {
+      if (r.PRODUCT_NAME) productSet.add(r.PRODUCT_NAME.trim().toLowerCase());
+      if (r.CAMPAIGN_NAME) campaignSet.add(r.CAMPAIGN_NAME.trim().toLowerCase());
+    }
+    for (const s of salesRows) {
+      if (s.ProductName) productSet.add(s.ProductName.trim().toLowerCase());
+    }
+    const invSkuSet = new Set(inventoryRows.map((i) => i.SkuCode || i.SkuDescription));
+
+    return [
+      { id: 'overview' as DashboardTabId, label: 'Overview', icon: LayoutDashboard, count: null },
+      {
+        id: 'product' as DashboardTabId,
+        label: 'Product Analysis',
+        icon: Package,
+        count: productSet.size > 0 ? productSet.size : null,
+      },
+      {
+        id: 'insights' as DashboardTabId,
+        label: 'Campaigns Insights',
+        icon: Megaphone,
+        count: campaignSet.size > 0 ? campaignSet.size : null,
+      },
+      {
+        id: 'mom' as DashboardTabId,
+        label: 'MoM Analytics',
+        icon: CalendarRange,
+        count: monthsAsc.length > 0 ? monthsAsc.length : null,
+      },
+      { id: 'trends' as DashboardTabId, label: 'Trends', icon: TrendingUp, count: null },
+      {
+        id: 'inventory' as DashboardTabId,
+        label: 'Inventory',
+        icon: Boxes,
+        count: invSkuSet.size > 0 ? invSkuSet.size : null,
+      },
+      { id: 'growth' as DashboardTabId, label: 'Growth Matrix', icon: Grid2x2, count: null },
+    ];
+  }, [adRows, salesRows, inventoryRows, monthsAsc.length]);
 
   const renderEmptyPrompt = (title: string, subtitle: string, adsOnly = false) => (
     <div className="bg-white border border-[#E2E8F0] rounded-xl p-10 text-center shadow-xs">
@@ -494,6 +546,41 @@ export const DashboardTabs: React.FC<DashboardTabsProps> = ({
           )}
         </div>
       )}
+
+      {/* Prominent Mid-Page Navigation Hub for Easy Browsing */}
+      <nav
+        aria-label="Dashboard sections"
+        className="bg-white border border-[#E2E8F0] rounded-xl p-1.5 shadow-sm flex items-center justify-center flex-wrap gap-1.5"
+      >
+        {navTabs.map((item) => {
+          const Icon = item.icon;
+          const isActive = activeTab === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => onSelectTab(item.id)}
+              className={`px-3.5 py-2 text-xs font-semibold rounded-lg transition-all whitespace-nowrap shrink-0 flex items-center gap-2 cursor-pointer ${
+                isActive
+                  ? 'bg-[#1E3A8A] text-white shadow-sm'
+                  : 'text-slate-600 hover:text-[#1E3A8A] hover:bg-blue-50/80'
+              }`}
+            >
+              <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-sky-200' : 'text-[#1D4ED8]'}`} />
+              <span>{item.label}</span>
+              {item.count !== null && (
+                <span
+                  className={`text-[10.5px] font-semibold tabular-nums ${
+                    isActive ? 'text-sky-200' : 'text-slate-400'
+                  }`}
+                >
+                  ({fmtInt(item.count)})
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </nav>
 
       {/* Active Tab View */}
       {renderActiveView()}

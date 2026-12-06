@@ -10,7 +10,7 @@ import type {
 import { computeInventoryAnalytics } from '@/src/analytics/inventoryAnalytics';
 import { computeInventoryForecasting } from '@/src/analytics/inventoryForecastAnalytics';
 import { exportInventoryWorkbook } from '@/src/utils/excelExport';
-import { fmtCurrency, fmtDecimal2, fmtInt, fmtRank } from '@/src/utils/formatters';
+import { fmtCurrency, fmtDecimal2, fmtInt, fmtPct, fmtRank } from '@/src/utils/formatters';
 import { DataTable, type TableColumn } from '@/src/components/DataTable';
 import { PieChartCard } from '@/src/components/PieChartCard';
 
@@ -19,12 +19,8 @@ type InvBreakdownView =
   | 'forecastCategory'
   | 'forecastSubType'
   | 'forecastCity'
+  | 'forecastZone'
   | 'atRisk'
-  | 'productCategory'
-  | 'productSubType'
-  | 'product'
-  | 'zone'
-  | 'city'
   | 'facility'
   | 'l1'
   | 'l2'
@@ -95,7 +91,7 @@ export const InventoryCoverTab: React.FC<InventoryCoverTabProps> = ({
       <div className="bg-white border border-[#E2E8F0] rounded-lg p-10 text-center">
         <h3 className="text-base font-bold text-[#1E3A8A]">No Inventory Snapshot Uploaded</h3>
         <p className="text-xs text-slate-600 mt-1.5 max-w-md mx-auto">
-          Upload your Swiggy Instamart Inventory export in Data Sources to inspect Days On Hand, DRR Inventory Forecasting, Stockout Dates, Potential GMV Loss, Open POs, and Zone/City cover.
+          Upload your Swiggy Instamart Inventory export in Data Sources to inspect Days On Hand, DRR Inventory Forecasting, Stockout Dates, Potential GMV Loss, Open POs, and City/Zone cover.
         </p>
         <button
           type="button"
@@ -108,11 +104,12 @@ export const InventoryCoverTab: React.FC<InventoryCoverTabProps> = ({
     );
   }
 
-  const isForecastView =
+  const isUnifiedForecastView =
     view === 'forecastSku' ||
     view === 'forecastCategory' ||
     view === 'forecastSubType' ||
-    view === 'forecastCity';
+    view === 'forecastCity' ||
+    view === 'forecastZone';
 
   const activeForecastData: InventoryForecastRow[] =
     view === 'forecastSku'
@@ -121,7 +118,9 @@ export const InventoryCoverTab: React.FC<InventoryCoverTabProps> = ({
       ? forecast.byProductCategory
       : view === 'forecastSubType'
       ? forecast.byProductSubType
-      : forecast.byCity;
+      : view === 'forecastCity'
+      ? forecast.byCity
+      : forecast.byZone;
 
   const forecastEntityLabel =
     view === 'forecastSku'
@@ -130,7 +129,9 @@ export const InventoryCoverTab: React.FC<InventoryCoverTabProps> = ({
       ? 'Product Category'
       : view === 'forecastSubType'
       ? 'Product Type'
-      : 'City';
+      : view === 'forecastCity'
+      ? 'City'
+      : 'Zone';
 
   const forecastCols: TableColumn<InventoryForecastRow>[] = [
     {
@@ -161,7 +162,17 @@ export const InventoryCoverTab: React.FC<InventoryCoverTabProps> = ({
             excelFormat: 'text' as const,
           },
         ]
-      : []),
+      : [
+          {
+            key: 'skuCount',
+            header: 'SKUs',
+            align: 'right' as const,
+            sortValue: (r: InventoryForecastRow) => r.skuCount,
+            renderCell: (r: InventoryForecastRow) => fmtInt(r.skuCount),
+            exportValue: (r: InventoryForecastRow) => r.skuCount,
+            excelFormat: 'int' as const,
+          },
+        ]),
     {
       key: 'sales30d',
       header: `Last ${forecast.windowDays}d Sales (Units)`,
@@ -210,7 +221,14 @@ export const InventoryCoverTab: React.FC<InventoryCoverTabProps> = ({
       header: 'Open PO Qty',
       align: 'right',
       sortValue: (r) => r.openPoQty,
-      renderCell: (r) => fmtInt(r.openPoQty),
+      renderCell: (r) => (
+        <div>
+          <div>{fmtInt(r.openPoQty)}</div>
+          {r.openPos > 0 && (
+            <div className="text-[10.5px] text-slate-500">{fmtInt(r.openPos)} POs</div>
+          )}
+        </div>
+      ),
       exportValue: (r) => r.openPoQty,
       excelFormat: 'int',
     },
@@ -285,9 +303,7 @@ export const InventoryCoverTab: React.FC<InventoryCoverTabProps> = ({
       key: 'status',
       header: 'Status',
       sortValue: (r) => r.status,
-      renderCell: (r) => (
-        <span className={FORECAST_STATUS_STYLE[r.status]}>{r.status}</span>
-      ),
+      renderCell: (r) => <span className={FORECAST_STATUS_STYLE[r.status]}>{r.status}</span>,
       exportValue: (r) => r.status,
       excelFormat: 'text',
     },
@@ -304,23 +320,84 @@ export const InventoryCoverTab: React.FC<InventoryCoverTabProps> = ({
       exportValue: (r) => r.potentialGmvLoss,
       excelFormat: 'currency',
     },
+    ...(forecast.hasSalesMapped
+      ? [
+          {
+            key: 'overallSales',
+            header: 'Overall GMV',
+            align: 'right' as const,
+            sortValue: (r: InventoryForecastRow) => r.overallSales,
+            renderCell: (r: InventoryForecastRow) => (
+              <span className="font-semibold text-slate-900">{fmtCurrency(r.overallSales)}</span>
+            ),
+            exportValue: (r: InventoryForecastRow) => r.overallSales,
+            excelFormat: 'currency' as const,
+          },
+          ...(view === 'forecastSku'
+            ? [
+                {
+                  key: 'asp',
+                  header: 'ASP',
+                  align: 'right' as const,
+                  sortValue: (r: InventoryForecastRow) => r.asp,
+                  renderCell: (r: InventoryForecastRow) =>
+                    r.asp !== null ? fmtCurrency(r.asp) : '—',
+                  exportValue: (r: InventoryForecastRow) => r.asp,
+                  excelFormat: 'currency' as const,
+                },
+              ]
+            : []),
+        ]
+      : []),
+    ...(forecast.hasAdsMapped
+      ? [
+          {
+            key: 'adSpend',
+            header: 'Ad Spend',
+            align: 'right' as const,
+            sortValue: (r: InventoryForecastRow) => r.adSpend,
+            renderCell: (r: InventoryForecastRow) => fmtCurrency(r.adSpend),
+            exportValue: (r: InventoryForecastRow) => r.adSpend,
+            excelFormat: 'currency' as const,
+          },
+          {
+            key: 'adSales',
+            header: 'Ad GMV',
+            align: 'right' as const,
+            sortValue: (r: InventoryForecastRow) => r.adSales,
+            renderCell: (r: InventoryForecastRow) => fmtCurrency(r.adSales),
+            exportValue: (r: InventoryForecastRow) => r.adSales,
+            excelFormat: 'currency' as const,
+          },
+          {
+            key: 'adRoas',
+            header: 'ROAS',
+            align: 'right' as const,
+            sortValue: (r: InventoryForecastRow) => r.adRoas,
+            renderCell: (r: InventoryForecastRow) => (
+              <span className="font-semibold text-[#1E3A8A]">{fmtDecimal2(r.adRoas)}x</span>
+            ),
+            exportValue: (r: InventoryForecastRow) => r.adRoas,
+            excelFormat: 'decimal2' as const,
+          },
+          {
+            key: 'tacos',
+            header: 'TACOS%',
+            align: 'right' as const,
+            sortValue: (r: InventoryForecastRow) => r.tacos,
+            renderCell: (r: InventoryForecastRow) => fmtPct(r.tacos),
+            exportValue: (r: InventoryForecastRow) => r.tacos,
+            excelFormat: 'pct' as const,
+          },
+        ]
+      : []),
   ];
 
   const dimCols: TableColumn<InventoryDimensionRow>[] = [
     {
       key: 'name',
       header:
-        view === 'productCategory'
-          ? 'Product Category'
-          : view === 'productSubType'
-          ? 'Product Type'
-          : view === 'product'
-          ? 'Product / SKU'
-          : view === 'zone'
-          ? 'Zone'
-          : view === 'city'
-          ? 'City'
-          : view === 'facility'
+        view === 'facility'
           ? 'Facility'
           : view === 'l1'
           ? 'L1 Category'
@@ -337,20 +414,6 @@ export const InventoryCoverTab: React.FC<InventoryCoverTabProps> = ({
       exportValue: (r) => r.name,
       excelFormat: 'text',
     },
-    ...(view === 'product'
-      ? [
-          {
-            key: 'skuCode',
-            header: 'Item / Product ID',
-            sortValue: (r: InventoryDimensionRow) => r.skuCode || '',
-            renderCell: (r: InventoryDimensionRow) => (
-              <span className="font-mono text-xs text-slate-600">{r.skuCode || '—'}</span>
-            ),
-            exportValue: (r: InventoryDimensionRow) => r.skuCode || '',
-            excelFormat: 'text' as const,
-          },
-        ]
-      : []),
     {
       key: 'skus',
       header: 'SKUs',
@@ -586,17 +649,7 @@ export const InventoryCoverTab: React.FC<InventoryCoverTabProps> = ({
   ];
 
   const activeDimData: InventoryDimensionRow[] =
-    view === 'productCategory'
-      ? inv.byProductCategory
-      : view === 'productSubType'
-      ? inv.byProductSubType
-      : view === 'product'
-      ? inv.byProduct
-      : view === 'zone'
-      ? inv.byZone
-      : view === 'city'
-      ? inv.byCity
-      : view === 'facility'
+    view === 'facility'
       ? inv.byFacility
       : view === 'l1'
       ? inv.byL1
@@ -605,13 +658,13 @@ export const InventoryCoverTab: React.FC<InventoryCoverTabProps> = ({
       : inv.byStorageType;
 
   const activeDimTitle =
-    view === 'productCategory'
-      ? 'Product Category'
-      : view === 'productSubType'
-      ? 'Product Type'
-      : view === 'product'
-      ? 'Product / SKU'
-      : view.toUpperCase();
+    view === 'facility'
+      ? 'Facility'
+      : view === 'l1'
+      ? 'L1 Category'
+      : view === 'l2'
+      ? 'L2 Category'
+      : 'Storage Type';
 
   const totalForecastSales30d = forecast.byProduct.reduce((s, r) => s + r.last30dUnits, 0);
   const portfolioDrr = forecast.windowDays > 0 ? totalForecastSales30d / forecast.windowDays : 0;
@@ -642,6 +695,18 @@ export const InventoryCoverTab: React.FC<InventoryCoverTabProps> = ({
             {forecast.windowStartIso && forecast.windowEndIso
               ? ` (${forecast.windowStartIso} to ${forecast.windowEndIso}, ${forecast.windowDays}d)`
               : ''}
+            {(forecast.hasSalesMapped || forecast.hasAdsMapped) && (
+              <span>
+                {' '}
+                · Mapped:{' '}
+                {[
+                  forecast.hasSalesMapped ? 'Overall Sales' : '',
+                  forecast.hasAdsMapped ? 'Ad Spend & ROAS' : '',
+                ]
+                  .filter(Boolean)
+                  .join(' & ')}
+              </span>
+            )}
           </p>
         </div>
 
@@ -695,7 +760,11 @@ export const InventoryCoverTab: React.FC<InventoryCoverTabProps> = ({
       {/* Aligned Inventory KPI strip */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
         {[
-          { label: 'Unique SKUs', val: fmtInt(inv.summary.totalSkuCount), sub: `${fmtInt(inv.summary.totalFacilityCount)} facilities` },
+          {
+            label: 'Unique SKUs',
+            val: fmtInt(inv.summary.totalSkuCount),
+            sub: `${fmtInt(inv.summary.totalFacilityCount)} facilities`,
+          },
           {
             label: 'Total Inventory',
             val: fmtInt(inv.summary.totalSellableQty),
@@ -711,22 +780,35 @@ export const InventoryCoverTab: React.FC<InventoryCoverTabProps> = ({
           {
             label: 'Blended DRR',
             val: `${fmtDecimal2(portfolioDrr)}/d`,
-            sub: portfolioDoh !== null ? `Forecast DOH: ${fmtRank(portfolioDoh)}d` : `Portal DOH: ${fmtRank(inv.summary.avgDaysOnHand)}d`,
+            sub:
+              portfolioDoh !== null
+                ? `Forecast DOH: ${fmtRank(portfolioDoh)}d`
+                : `Portal DOH: ${fmtRank(inv.summary.avgDaysOnHand)}d`,
           },
           {
             label: `Reorder Qty (${targetCoverDays}d)`,
             val: fmtInt(totalReorderUnits),
             sub: `${fmtInt(inv.summary.totalOpenPos)} open POs`,
           },
-          { label: 'Potential GMV Loss', val: fmtCurrency(inv.summary.totalPotentialGmvLoss), sub: `${fmtInt(inv.summary.criticalDohCount)} critical <= 3d` },
+          {
+            label: 'Potential GMV Loss',
+            val: fmtCurrency(inv.summary.totalPotentialGmvLoss),
+            sub: `${fmtInt(inv.summary.criticalDohCount)} critical <= 3d`,
+          },
         ].map((card) => (
           <div
             key={card.label}
             className="bg-white border border-[#E2E8F0] rounded-lg px-4 py-3 flex flex-col justify-start gap-1.5 min-h-[92px]"
           >
-            <div className="h-4 flex items-center text-xs font-semibold text-slate-500 truncate">{card.label}</div>
-            <div className="text-lg font-bold text-[#1E3A8A] tabular-nums tracking-tight leading-snug">{card.val}</div>
-            <div className="mt-auto min-h-[16px] text-[11px] text-slate-500 tabular-nums truncate leading-4">{card.sub}</div>
+            <div className="h-4 flex items-center text-xs font-semibold text-slate-500 truncate">
+              {card.label}
+            </div>
+            <div className="text-lg font-bold text-[#1E3A8A] tabular-nums tracking-tight leading-snug">
+              {card.val}
+            </div>
+            <div className="mt-auto min-h-[16px] text-[11px] text-slate-500 tabular-nums truncate leading-4">
+              {card.sub}
+            </div>
           </div>
         ))}
       </div>
@@ -745,21 +827,17 @@ export const InventoryCoverTab: React.FC<InventoryCoverTabProps> = ({
         />
       </div>
 
-      {/* View Switcher + Target Cover Selector */}
+      {/* Unified Non-Redundant View Switcher + Target Cover Selector */}
       <div className="bg-white border border-[#E2E8F0] rounded-lg p-2 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 flex-wrap">
           {(
             [
-              { id: 'forecastSku', label: 'Forecast: Product / SKU' },
-              { id: 'forecastCategory', label: 'Forecast: Category' },
-              { id: 'forecastSubType', label: 'Forecast: Product Type' },
-              { id: 'forecastCity', label: 'Forecast: City' },
+              { id: 'forecastSku', label: 'Product / SKU' },
+              { id: 'forecastCategory', label: 'Product Category' },
+              { id: 'forecastSubType', label: 'Product Type' },
+              { id: 'forecastCity', label: 'By City' },
+              { id: 'forecastZone', label: 'By Zone' },
               { id: 'atRisk', label: `At-Risk Lines (${inv.atRiskSkus.length})` },
-              { id: 'productCategory', label: 'Cover: Category' },
-              { id: 'productSubType', label: 'Cover: Product Type' },
-              { id: 'product', label: 'Cover: SKU' },
-              { id: 'zone', label: 'By Zone' },
-              { id: 'city', label: 'By City' },
               { id: 'facility', label: 'By Facility' },
               { id: 'l1', label: 'By L1' },
               { id: 'l2', label: 'By L2' },
@@ -770,10 +848,10 @@ export const InventoryCoverTab: React.FC<InventoryCoverTabProps> = ({
               key={tab.id}
               type="button"
               onClick={() => setView(tab.id)}
-              className={`px-2.5 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 view === tab.id
-                  ? 'bg-[#1D4ED8] text-white'
-                  : 'text-slate-600 hover:text-[#1E3A8A]'
+                  ? 'bg-[#1D4ED8] text-white shadow-xs'
+                  : 'bg-blue-50/60 text-[#1E3A8A] border border-blue-200/70 hover:bg-blue-100/70'
               }`}
             >
               {tab.label}
@@ -781,7 +859,7 @@ export const InventoryCoverTab: React.FC<InventoryCoverTabProps> = ({
           ))}
         </div>
 
-        {isForecastView && (
+        {isUnifiedForecastView && (
           <div className="flex items-center gap-1.5 shrink-0 px-1">
             <span className="text-[11px] font-semibold text-slate-500">Target Cover:</span>
             {[15, 30, 45, 60].map((d) => (
@@ -802,16 +880,18 @@ export const InventoryCoverTab: React.FC<InventoryCoverTabProps> = ({
         )}
       </div>
 
-      {isForecastView && forecast.velocitySource === 'Ad Orders' && (
+      {isUnifiedForecastView && forecast.velocitySource === 'Ad Orders' && (
         <div className="px-4 py-2 bg-sky-50/70 border border-sky-200 rounded-lg text-xs text-slate-700">
           DRR &amp; Stockout Date currently use <span className="font-semibold text-[#1E3A8A]">Ad Orders ({forecast.windowDays}d)</span> because no Overall Sales report is uploaded. Upload your Overall Sales `.xlsx` above for full Organic + Ad DRR forecasting.
         </div>
       )}
 
-      {isForecastView ? (
+      {isUnifiedForecastView ? (
         <DataTable
-          title={`Inventory Forecasting — ${forecastEntityLabel}`}
-          subtitle={`Last ${forecast.windowDays}d velocity (${forecast.velocitySource}), DRR, Total Inv, DOH, Est. Stockout Date (from ${forecast.referenceDateIso}), and ${targetCoverDays}d Reorder Qty`}
+          title={`Inventory Cover & Forecasting — ${forecastEntityLabel}`}
+          subtitle={`Last ${forecast.windowDays}d velocity (${forecast.velocitySource}), DRR, Total Inv, Open POs, DOH, Est. Stockout Date (${forecast.referenceDateIso}), Reorder (${targetCoverDays}d)${
+            forecast.hasSalesMapped || forecast.hasAdsMapped ? ' + Logical Cross-Report Sales & Ads' : ''
+          }`}
           data={activeForecastData}
           columns={forecastCols}
           searchPlaceholder={`Search ${forecastEntityLabel.toLowerCase()}...`}
@@ -821,7 +901,7 @@ export const InventoryCoverTab: React.FC<InventoryCoverTabProps> = ({
             (r.subLabel || '').toLowerCase().includes(q)
           }
           defaultSortKey="sales30d"
-          exportFileName={`Instamart_Inventory_Forecast_${view}`}
+          exportFileName={`Instamart_Inventory_${view}`}
         />
       ) : view === 'atRisk' ? (
         <DataTable
@@ -844,6 +924,11 @@ export const InventoryCoverTab: React.FC<InventoryCoverTabProps> = ({
       ) : (
         <DataTable
           title={`Inventory Cover Breakdown — ${activeDimTitle}`}
+          subtitle={
+            view === 'facility'
+              ? 'Warehouse facility stock, Open POs, Avg DOH, and Potential GMV Loss (Sales/Ads are omitted as darkstore-city backtracking differs from warehouse facilities)'
+              : 'Stock, Open POs, Avg DOH, and Potential GMV Loss breakdown'
+          }
           data={activeDimData}
           columns={dimCols}
           searchPlaceholder="Search..."
