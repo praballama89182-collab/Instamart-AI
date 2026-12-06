@@ -115,7 +115,7 @@ export function buildKeywordAnalytics(
           campaignId: first?.CAMPAIGN_ID || '',
           productCategory: first?.PRODUCT_CATEGORY || primaryCategory,
           adProperty: first?.AD_PROPERTY || 'Instamart Ads',
-          matchType: first?.MATCH_TYPE || 'Standard',
+          matchType: first?.MATCH_TYPE || '—',
           status: first?.CAMPAIGN_STATUS || 'Active',
           biddingType: first?.BIDDING_TYPE || 'Standard',
           spendShareInKeywordPct: kwKpis.adSpend > 0 ? (cKpis.adSpend / kwKpis.adSpend) * 100 : 0,

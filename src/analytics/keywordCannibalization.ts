@@ -87,7 +87,7 @@ export function detectKeywordCannibalization(
       campStats.push({
         campaignName,
         campaignId: cRows[0]?.CAMPAIGN_ID || '',
-        matchType: cRows[0]?.MATCH_TYPE || 'Standard',
+        matchType: cRows[0]?.MATCH_TYPE || '—',
         adSpend: spend,
         adSales: sales,
         impressions: impr,

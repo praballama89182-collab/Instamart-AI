@@ -966,6 +966,59 @@ export async function exportMomWorkbook(params: {
     );
   }
 
+  // Also include expandable Ad Property -> Keywords MoM breakdown sheet
+  const curAdProps = buildAdPropertyKeywordsHierarchy(curAds, mode);
+  const priorAdProps = priorYm ? buildAdPropertyKeywordsHierarchy(pAds, mode) : [];
+  const priorPropRoasMap = new Map<string, number>();
+  const priorPropKwRoasMap = new Map<string, number>();
+  for (const pNode of priorAdProps) {
+    const pKey = pNode.adTypeCombined.toLowerCase();
+    priorPropRoasMap.set(pKey, pNode.kpis.adRoas);
+    for (const kw of pNode.keywords) {
+      priorPropKwRoasMap.set(`${pKey}|||${kw.keyword.toLowerCase()}`, kw.kpis.adRoas);
+    }
+  }
+  const adPropKwMomRows: Array<Record<string, string | number | null | undefined>> = [];
+  for (const prop of curAdProps) {
+    const pKey = prop.adTypeCombined.toLowerCase();
+    const pPrev = priorPropRoasMap.get(pKey);
+    adPropKwMomRows.push(
+      kpiToRow(prop.adTypeCombined, prop.kpis, {
+        level: 'Ad Property / Match Type',
+        keyword: prop.hasKeywords ? `All (${prop.keywordCount} keywords)` : '(Display / Non-Keyword)',
+        spendShare: prop.spendSharePct,
+        momRoasDelta: pPrev !== undefined ? prop.kpis.adRoas - pPrev : null,
+      })
+    );
+    if (prop.hasKeywords) {
+      for (const kw of prop.keywords) {
+        const kPrev = priorPropKwRoasMap.get(`${pKey}|||${kw.keyword.toLowerCase()}`);
+        adPropKwMomRows.push(
+          kpiToRow(prop.adTypeCombined, kw.kpis, {
+            level: 'Keyword',
+            keyword: kw.keyword,
+            spendShare: kw.spendShareInPropertyPct,
+            momRoasDelta: kPrev !== undefined ? kw.kpis.adRoas - kPrev : null,
+          })
+        );
+      }
+    }
+  }
+  addStyledSheet(
+    wb,
+    usedNames,
+    'Ad Type-Keyword MoM',
+    [
+      { header: 'Level', key: 'level', format: 'text', minWidth: 22 },
+      { header: 'Ad Property & Match Type', key: 'label', format: 'text', minWidth: 28 },
+      { header: 'Keyword', key: 'keyword', format: 'text', minWidth: 24 },
+      { header: 'Spend Share %', key: 'spendShare', format: 'pct', minWidth: 13 },
+      ...AD_ONLY_KPI_COLS,
+      { header: 'ROAS Δ', key: 'momRoasDelta', format: 'decimal2', minWidth: 11 },
+    ],
+    adPropKwMomRows
+  );
+
   const stamp = new Date().toISOString().slice(0, 10);
   await downloadWorkbook(wb, `Instamart_MoM_Analytics_${stamp}.xlsx`);
 }

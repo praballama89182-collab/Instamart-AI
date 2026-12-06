@@ -23,7 +23,7 @@ export function buildCampaignKeywordsHierarchy(
     const byKeyword = new Map<string, AdRow[]>();
     for (const r of rows) {
       const kw = r.KEYWORD?.trim() || '(Display / Non-Keyword)';
-      const mt = r.MATCH_TYPE?.trim() || 'Standard';
+      const mt = r.MATCH_TYPE?.trim() || '—';
       const prop = r.AD_PROPERTY?.trim() || 'Instamart Ads';
       const composite = `${kw}|||${mt}|||${prop}`;
       const arr = byKeyword.get(composite);

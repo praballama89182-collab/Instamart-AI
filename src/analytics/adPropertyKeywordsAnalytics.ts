@@ -26,7 +26,7 @@ export function buildAdPropertyKeywordsHierarchy(
   const byProp = new Map<string, AdRow[]>();
 
   for (const r of adRows) {
-    const key = r['Ad Type Combined'] || r.AD_PROPERTY || 'Standard Listing';
+    const key = r['Ad Type Combined'] || r.AD_PROPERTY || 'Display / Non-Keyword Ads';
     const arr = byProp.get(key);
     if (arr) arr.push(r);
     else byProp.set(key, [r]);
@@ -53,7 +53,7 @@ export function buildAdPropertyKeywordsHierarchy(
         const first = bucket.rows[0];
         return {
           keyword: bucket.display,
-          matchType: first?.MATCH_TYPE || 'Standard',
+          matchType: first?.MATCH_TYPE || '—',
           adProperty: first?.AD_PROPERTY || adTypeCombined,
           kpis,
           spendShareInPropertyPct: propKpis.adSpend > 0 ? (kpis.adSpend / propKpis.adSpend) * 100 : 0,

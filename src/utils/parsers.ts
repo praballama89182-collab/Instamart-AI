@@ -432,16 +432,42 @@ function pickField(row: Record<string, unknown>, candidates: string[]): unknown 
   return undefined;
 }
 
-function deriveAdTypeCombined(adProperty: string, matchType: string): string {
+function inferAdPropertyFromContext(keyword: string, matchType: string, campaignName: string): string {
+  const kw = keyword.trim();
+  const mt = matchType.trim();
+  if ((kw && kw.toUpperCase() !== 'NA' && kw !== '-') || (mt && mt.toUpperCase() !== 'NA' && mt.toUpperCase() !== 'ALL')) {
+    return 'Keyword Based Ads';
+  }
+  if (/gts|guaranteed|top[\s_-]*slot/i.test(campaignName)) {
+    return 'Guaranteed Top Slot Ads - Branded';
+  }
+  if (/kba|keyword/i.test(campaignName)) {
+    return 'Keyword Based Ads';
+  }
+  return 'Display / Non-Keyword Ads';
+}
+
+function deriveAdTypeCombined(
+  adProperty: string,
+  matchType: string,
+  keyword = '',
+  campaignName = ''
+): string {
   const prop = adProperty.trim();
   const match = matchType.trim();
-  if (prop && match && match.toUpperCase() !== 'NA' && match.toUpperCase() !== 'ALL') {
+  const hasRealMatch = Boolean(match && match.toUpperCase() !== 'NA' && match.toUpperCase() !== 'ALL');
+
+  if (prop && hasRealMatch) {
     if (prop.toLowerCase().includes(match.toLowerCase())) return prop;
     return `${prop} · ${match}`;
   }
   if (prop) return prop;
-  if (match) return match;
-  return 'Standard Listing';
+
+  const inferredProp = inferAdPropertyFromContext(keyword, match, campaignName);
+  if (hasRealMatch) {
+    return `${inferredProp} · ${match}`;
+  }
+  return inferredProp;
 }
 
 export async function parseAdFile(file: File): Promise<{
@@ -524,10 +550,14 @@ export async function parseAdFile(file: File): Promise<{
 
     const campaignName = cleanString(pickField(record, ['CAMPAIGN_NAME', 'CAMPAIGN']), 'Unnamed Campaign');
     const campaignId = cleanString(pickField(record, ['CAMPAIGN_ID', 'CAMPAIGN_CODE']), '');
-    const adProperty = cleanString(pickField(record, ['AD_PROPERTY', 'PLACEMENT', 'AD_TYPE', 'PROPERTY']), '');
+    const adPropertyRaw = cleanString(
+      pickField(record, ['AD_PROPERTY', 'ADS_TYPE', 'AD_TYPE', 'PLACEMENT', 'PLACEMENT_TYPE', 'AD_PLACEMENT', 'PROPERTY']),
+      ''
+    );
     const keyword = cleanString(pickField(record, ['KEYWORD', 'SEARCH_TERM', 'TARGET_KEYWORD']), '');
     const matchTypeRaw = cleanString(pickField(record, ['MATCH_TYPE', 'TARGETING_TYPE']), '');
     const matchType = formatEnumLabel(matchTypeRaw, ['KEYWORD_MATCH_TYPE_', 'MATCH_TYPE_']);
+    const adProperty = adPropertyRaw || inferAdPropertyFromContext(keyword, matchType, campaignName);
     const goal = cleanString(pickField(record, ['GOAL']), 'NA');
     const budgetType = cleanString(pickField(record, ['BUDGET_TYPE']), 'Daily');
     const targeting = cleanString(pickField(record, ['TARGETING']), '');
@@ -623,10 +653,10 @@ export async function parseAdFile(file: File): Promise<{
       _most_viewed_position: adRank,
       CAMPAIGN_NAME: campaignName,
       CAMPAIGN_ID: campaignId,
-      AD_PROPERTY: adProperty || 'Instamart Ads',
+      AD_PROPERTY: adProperty,
       KEYWORD: keyword,
       MATCH_TYPE: matchType,
-      'Ad Type Combined': deriveAdTypeCombined(adProperty, matchType),
+      'Ad Type Combined': deriveAdTypeCombined(adPropertyRaw, matchType, keyword, campaignName),
       L1_CATEGORY: l1Category,
       L2_CATEGORY: l2Category,
       PRODUCT_CATEGORY: classification.productCategory,
