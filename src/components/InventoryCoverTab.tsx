@@ -13,6 +13,7 @@ import { exportInventoryWorkbook } from '@/src/utils/excelExport';
 import { fmtCurrency, fmtDecimal2, fmtInt, fmtPct, fmtRank } from '@/src/utils/formatters';
 import { DataTable, type TableColumn } from '@/src/components/DataTable';
 import { PieChartCard } from '@/src/components/PieChartCard';
+import { useVoice } from '@/src/voice/VoiceContext';
 
 type InvBreakdownView =
   | 'forecastSku'
@@ -52,6 +53,28 @@ export const InventoryCoverTab: React.FC<InventoryCoverTabProps> = ({
   const [zoneFilter, setZoneFilter] = useState<string>('ALL');
   const [targetCoverDays, setTargetCoverDays] = useState<number>(30);
   const [isExporting, setIsExporting] = useState(false);
+  const { subViewRequest, clearSubViewRequest } = useVoice();
+
+  React.useEffect(() => {
+    if (subViewRequest?.tab === 'inventory') {
+      const sv = subViewRequest.subView;
+      if (
+        sv === 'forecastSku' ||
+        sv === 'forecastCategory' ||
+        sv === 'forecastSubType' ||
+        sv === 'forecastCity' ||
+        sv === 'forecastZone' ||
+        sv === 'atRisk' ||
+        sv === 'facility' ||
+        sv === 'l1' ||
+        sv === 'l2' ||
+        sv === 'storage'
+      ) {
+        setView(sv);
+      }
+      clearSubViewRequest();
+    }
+  }, [subViewRequest, clearSubViewRequest]);
 
   const filteredRows = useMemo(() => {
     if (zoneFilter === 'ALL') return inventoryRows;

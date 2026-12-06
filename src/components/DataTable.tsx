@@ -29,6 +29,7 @@ interface DataTableProps<T> {
   maxBodyHeight?: string;
   showAllByDefault?: boolean;
   headerExtra?: React.ReactNode;
+  onRowHover?: (row: T | null) => void;
 }
 
 export function DataTable<T>({
@@ -45,6 +46,7 @@ export function DataTable<T>({
   maxBodyHeight,
   showAllByDefault = false,
   headerExtra,
+  onRowHover,
 }: DataTableProps<T>) {
   const [query, setQuery] = useState('');
   const [sortKey, setSortKey] = useState<string>(defaultSortKey || columns[0]?.key || '');
@@ -244,9 +246,16 @@ export function DataTable<T>({
                 })}
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E2E8F0]">
+            <tbody
+              className="divide-y divide-[#E2E8F0]"
+              onMouseLeave={() => onRowHover?.(null)}
+            >
               {displayed.map((row, rowIdx) => (
-                <tr key={rowIdx} className="hover:bg-blue-50/20 transition-colors">
+                <tr
+                  key={rowIdx}
+                  onMouseEnter={() => onRowHover?.(row)}
+                  className="hover:bg-blue-50/20 transition-colors"
+                >
                   {columns.map((col, colIdx) => {
                     const selected = isCellSelected(rowIdx, colIdx);
                     return (

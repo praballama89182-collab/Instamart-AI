@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import type {
   AdRow,
   AttributionMode,
@@ -14,10 +14,23 @@ import {
   parseSalesFile,
 } from '@/src/utils/parsers';
 import { buildCanonicalProductMatcher, classifyProduct } from '@/src/utils/productMapper';
-import { exportMasterWorkbook } from '@/src/utils/excelExport';
+import {
+  exportCampaignsInsightsWorkbook,
+  exportGrowthMatrixWorkbook,
+  exportInventoryWorkbook,
+  exportMasterWorkbook,
+  exportMomWorkbook,
+  exportOverviewWorkbook,
+  exportProductAnalysisWorkbook,
+  exportTrendsWorkbook,
+} from '@/src/utils/excelExport';
 import { createSampleInstamartFiles } from '@/src/utils/sampleDataset';
 import { Header } from '@/src/components/Header';
 import { DashboardTabs } from '@/src/components/DashboardTabs';
+import { VoiceProvider, type VoiceToolHandlers } from '@/src/voice/VoiceContext';
+import { buildWorkspaceVoiceContext } from '@/src/voice/workspaceContextBuilder';
+import { queryWorkspaceData } from '@/src/voice/workspaceQueryEngine';
+import { VoiceAssistantBar } from '@/src/components/VoiceAssistantBar';
 
 function makeEmptySlots(prefix: string, count: number): FileSlot[] {
   return Array.from({ length: count }, (_, i) => ({
@@ -38,6 +51,11 @@ export default function App() {
   const [globalMonth, setGlobalMonth] = useState<string>('ALL');
   const [attributionMode, setAttributionMode] = useState<AttributionMode>('total');
   const [isExporting, setIsExporting] = useState(false);
+  const [isUploadDrawerOpen, setIsUploadDrawerOpen] = useState(false);
+
+  const adQuickInputRef = useRef<HTMLInputElement>(null);
+  const salesQuickInputRef = useRef<HTMLInputElement>(null);
+  const invQuickInputRef = useRef<HTMLInputElement>(null);
 
   const [adSlots, setAdSlots] = useState<FileSlot[]>(() => makeEmptySlots('ads', 5));
   const [adDataBySlot, setAdDataBySlot] = useState<Record<number, AdRow[]>>({});
@@ -485,47 +503,272 @@ export default function App() {
   }, [adRows, salesRows, inventoryRows, monthsAsc, globalMonth, attributionMode]);
 
   const canExport = adRows.length > 0 || salesRows.length > 0 || inventoryRows.length > 0;
+  const adLoadedCount = adSlots.filter((s) => s.fileName !== null && !s.error).length;
+  const salesLoadedCount = salesSlots.filter((s) => s.fileName !== null && !s.error).length;
+  const invLoadedCount = inventorySlot.fileName !== null && !inventorySlot.error ? 1 : 0;
+
+  const workspaceContextSummary = useMemo(
+    () =>
+      buildWorkspaceVoiceContext({
+        activeTab,
+        globalMonth,
+        attributionMode,
+        adRows,
+        salesRows,
+        inventoryRows,
+        monthsAsc,
+        adLoadedCount,
+        salesLoadedCount,
+        invLoadedCount,
+      }),
+    [
+      activeTab,
+      globalMonth,
+      attributionMode,
+      adRows,
+      salesRows,
+      inventoryRows,
+      monthsAsc,
+      adLoadedCount,
+      salesLoadedCount,
+      invLoadedCount,
+    ]
+  );
+
+  const handleVoiceDownloadReport = useCallback(
+    async (rawReport: string): Promise<{ ok: boolean; message: string }> => {
+      const target = rawReport === 'current' ? activeTab : rawReport;
+      if (!canExport) {
+        return {
+          ok: false,
+          message: 'No data uploaded yet. Please upload reports or load sample CSVs first.',
+        };
+      }
+
+      const selectedList = globalMonth === 'ALL' ? ['ALL'] : [globalMonth];
+      const scopedAds = filterAdRows(adRows, selectedList);
+      const scopedSales = filterSalesRows(salesRows, selectedList);
+      const scopeLabel =
+        globalMonth === 'ALL'
+          ? 'All Months'
+          : monthsAsc.find((m) => m.yearMonth === globalMonth)?.shortLabel || globalMonth;
+
+      if (target === 'master') {
+        await handleExportMaster();
+        return { ok: true, message: `Downloaded Consolidated Master Excel (${scopeLabel}).` };
+      }
+      if (target === 'overview') {
+        await exportOverviewWorkbook({
+          adRows: scopedAds,
+          salesRows: scopedSales,
+          monthsAsc,
+          mode: attributionMode,
+          scopeLabel,
+        });
+        return { ok: true, message: `Downloaded Overview Excel (${scopeLabel}).` };
+      }
+      if (target === 'product') {
+        await exportProductAnalysisWorkbook({
+          adRows: scopedAds,
+          salesRows: scopedSales,
+          mode: attributionMode,
+          scopeLabel,
+        });
+        return { ok: true, message: `Downloaded Product Analysis Excel (${scopeLabel}).` };
+      }
+      if (target === 'insights') {
+        if (scopedAds.length === 0) {
+          return { ok: false, message: 'No Ad rows available for Campaigns Insights Excel.' };
+        }
+        await exportCampaignsInsightsWorkbook({ adRows: scopedAds, mode: attributionMode });
+        return { ok: true, message: 'Downloaded Campaigns Insights Excel.' };
+      }
+      if (target === 'mom') {
+        await exportMomWorkbook({
+          adRows,
+          salesRows,
+          monthsAsc,
+          globalMonth,
+          mode: attributionMode,
+        });
+        return { ok: true, message: 'Downloaded MoM Analytics Excel.' };
+      }
+      if (target === 'trends') {
+        await exportTrendsWorkbook({
+          adRows: scopedAds,
+          salesRows: scopedSales,
+          allAdRows: adRows,
+          allSalesRows: salesRows,
+          monthsAsc,
+          mode: attributionMode,
+        });
+        return { ok: true, message: 'Downloaded Trends Excel.' };
+      }
+      if (target === 'inventory') {
+        if (inventoryRows.length === 0) {
+          return { ok: false, message: 'No Inventory file uploaded yet.' };
+        }
+        await exportInventoryWorkbook({
+          inventoryRows,
+          salesRows,
+          adRows,
+          targetCoverDays: 30,
+        });
+        return { ok: true, message: 'Downloaded Inventory Cover Excel.' };
+      }
+      if (target === 'growth') {
+        await exportGrowthMatrixWorkbook({
+          adRows,
+          salesRows,
+          monthsAsc,
+          globalMonth,
+          mode: attributionMode,
+        });
+        return { ok: true, message: 'Downloaded Growth Matrix Excel.' };
+      }
+
+      return { ok: false, message: `Unsupported report type: ${target}` };
+    },
+    [
+      activeTab,
+      adRows,
+      attributionMode,
+      canExport,
+      globalMonth,
+      handleExportMaster,
+      inventoryRows,
+      monthsAsc,
+      salesRows,
+    ]
+  );
+
+  const voiceHandlers = useMemo<VoiceToolHandlers>(
+    () => ({
+      onSwitchTab: (tab, subView) => {
+        setActiveTab(tab);
+        return subView ? `Switched to ${tab} (${subView}).` : `Switched to ${tab} tab.`;
+      },
+      onSetFilters: ({ month, attributionMode: nextMode }) => {
+        const updates: string[] = [];
+        if (month) {
+          const q = month.trim().toLowerCase();
+          if (q === 'all') {
+            setGlobalMonth('ALL');
+            updates.push('Month set to All Months');
+          } else {
+            const matched = monthsAsc.find(
+              (m) =>
+                m.yearMonth.toLowerCase() === q ||
+                m.shortLabel.toLowerCase().includes(q) ||
+                m.monthName.toLowerCase().includes(q)
+            );
+            if (matched) {
+              setGlobalMonth(matched.yearMonth);
+              updates.push(`Month set to ${matched.shortLabel}`);
+            }
+          }
+        }
+        if (nextMode) {
+          setAttributionMode(nextMode);
+          updates.push(`Attribution set to ${nextMode}`);
+        }
+        return updates.length > 0 ? updates.join(' · ') : 'No matching filter change.';
+      },
+      onDownloadReport: handleVoiceDownloadReport,
+      onQueryWorkspaceData: (input) =>
+        queryWorkspaceData(
+          {
+            adRows,
+            salesRows,
+            inventoryRows,
+            monthsAsc,
+            globalMonth,
+            attributionMode,
+          },
+          input
+        ),
+      onTriggerUploadAction: async (action) => {
+        if (action === 'load_sample') {
+          await handleLoadSampleData();
+          return { ok: true, message: 'Loaded built-in multi-month sample dataset.' };
+        }
+        if (action === 'open_ad_upload') {
+          adQuickInputRef.current?.click();
+          return { ok: true, message: 'Opened Ad Report file picker.' };
+        }
+        if (action === 'open_sales_upload') {
+          salesQuickInputRef.current?.click();
+          return { ok: true, message: 'Opened Overall Sales file picker.' };
+        }
+        if (action === 'open_inventory_upload') {
+          invQuickInputRef.current?.click();
+          return { ok: true, message: 'Opened Inventory file picker.' };
+        }
+        setIsUploadDrawerOpen((v) => !v);
+        return { ok: true, message: 'Toggled Manage Upload Slots drawer.' };
+      },
+    }),
+    [
+      adRows,
+      attributionMode,
+      globalMonth,
+      handleLoadSampleData,
+      handleVoiceDownloadReport,
+      inventoryRows,
+      monthsAsc,
+      salesRows,
+    ]
+  );
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 flex flex-col">
-      <Header
-        onSelectTab={setActiveTab}
-        monthsAsc={monthsAsc}
-        globalMonth={globalMonth}
-        onChangeGlobalMonth={setGlobalMonth}
-        onExportMaster={() => void handleExportMaster()}
-        canExport={canExport}
-        isExporting={isExporting}
-      />
-
-      <main className="flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-6 py-5">
-        <DashboardTabs
-          activeTab={activeTab}
+    <VoiceProvider workspaceContextSummary={workspaceContextSummary} handlers={voiceHandlers}>
+      <div className="min-h-screen bg-[#F8FAFC] text-slate-900 flex flex-col">
+        <Header
           onSelectTab={setActiveTab}
-          adSlots={adSlots}
-          salesSlots={salesSlots}
-          inventorySlot={inventorySlot}
-          onUploadAdSlot={handleUploadAdSlot}
-          onUploadAdBatch={handleUploadAdBatch}
-          onClearAdSlot={handleClearAdSlot}
-          onClearAllAds={handleClearAllAds}
-          onUploadSalesSlot={handleUploadSalesSlot}
-          onUploadSalesBatch={handleUploadSalesBatch}
-          onClearSalesSlot={handleClearSalesSlot}
-          onClearAllSales={handleClearAllSales}
-          onUploadInventory={handleUploadInventory}
-          onClearInventory={handleClearInventory}
-          onLoadSampleData={handleLoadSampleData}
-          adRows={adRows}
-          salesRows={salesRows}
-          inventoryRows={inventoryRows}
           monthsAsc={monthsAsc}
           globalMonth={globalMonth}
           onChangeGlobalMonth={setGlobalMonth}
-          attributionMode={attributionMode}
-          onChangeAttributionMode={setAttributionMode}
+          onExportMaster={() => void handleExportMaster()}
+          canExport={canExport}
+          isExporting={isExporting}
         />
-      </main>
-    </div>
+
+        <main className="flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-6 py-5 pb-20">
+          <DashboardTabs
+            activeTab={activeTab}
+            onSelectTab={setActiveTab}
+            adSlots={adSlots}
+            salesSlots={salesSlots}
+            inventorySlot={inventorySlot}
+            onUploadAdSlot={handleUploadAdSlot}
+            onUploadAdBatch={handleUploadAdBatch}
+            onClearAdSlot={handleClearAdSlot}
+            onClearAllAds={handleClearAllAds}
+            onUploadSalesSlot={handleUploadSalesSlot}
+            onUploadSalesBatch={handleUploadSalesBatch}
+            onClearSalesSlot={handleClearSalesSlot}
+            onClearAllSales={handleClearAllSales}
+            onUploadInventory={handleUploadInventory}
+            onClearInventory={handleClearInventory}
+            onLoadSampleData={handleLoadSampleData}
+            adRows={adRows}
+            salesRows={salesRows}
+            inventoryRows={inventoryRows}
+            monthsAsc={monthsAsc}
+            globalMonth={globalMonth}
+            onChangeGlobalMonth={setGlobalMonth}
+            attributionMode={attributionMode}
+            onChangeAttributionMode={setAttributionMode}
+            isUploadDrawerOpen={isUploadDrawerOpen}
+            onChangeUploadDrawerOpen={setIsUploadDrawerOpen}
+            adQuickInputRef={adQuickInputRef}
+            salesQuickInputRef={salesQuickInputRef}
+            invQuickInputRef={invQuickInputRef}
+          />
+        </main>
+
+        <VoiceAssistantBar hasAnyData={canExport} />
+      </div>
+    </VoiceProvider>
   );
 }

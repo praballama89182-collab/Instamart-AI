@@ -40,6 +40,7 @@ import {
 } from '@/src/utils/formatters';
 import { LocalPeriodFilterBar } from '@/src/components/LocalPeriodFilterBar';
 import { DataTable, type TableColumn } from '@/src/components/DataTable';
+import { useVoice } from '@/src/voice/VoiceContext';
 
 type InsightsSubView = 'campaigns' | 'adTypes' | 'hierarchy' | 'cannibalization';
 type KeywordFilterMode = 'all' | 'scalable' | 'ringLights' | 'selfieSticks' | 'multiCampaign';
@@ -135,10 +136,21 @@ export const InsightsTab: React.FC<InsightsTabProps> = ({
   const [adPropSortKey, setAdPropSortKey] = useState<AdPropSortKey>('spend');
   const [adPropSortDir, setAdPropSortDir] = useState<'asc' | 'desc'>('desc');
   const [isExportingTab, setIsExportingTab] = useState(false);
+  const { subViewRequest, clearSubViewRequest } = useVoice();
 
   React.useEffect(() => {
     setLocalMonths([globalMonth]);
   }, [globalMonth]);
+
+  React.useEffect(() => {
+    if (subViewRequest?.tab === 'insights') {
+      const sv = subViewRequest.subView;
+      if (sv === 'campaigns' || sv === 'adTypes' || sv === 'hierarchy' || sv === 'cannibalization') {
+        setSubView(sv);
+      }
+      clearSubViewRequest();
+    }
+  }, [subViewRequest, clearSubViewRequest]);
 
   const dateBounds = useMemo(() => {
     const dates = adRows.map((r) => r.Date).sort();

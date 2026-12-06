@@ -14,6 +14,7 @@ import { fmtCurrency, fmtDecimal2, fmtInt, fmtPct, fmtRank, resolveCpcOrCpm } fr
 import { LocalPeriodFilterBar } from '@/src/components/LocalPeriodFilterBar';
 import { BarTrendChart } from '@/src/components/BarTrendChart';
 import { DataTable, type TableColumn } from '@/src/components/DataTable';
+import { useVoice } from '@/src/voice/VoiceContext';
 
 type TrendGranularity = 'daily' | 'mtd' | 'weekly' | 'dow';
 
@@ -39,10 +40,21 @@ export const TrendsTab: React.FC<TrendsTabProps> = ({
   const [endDate, setEndDate] = useState('');
   const [granularity, setGranularity] = useState<TrendGranularity>('daily');
   const [isExporting, setIsExporting] = useState(false);
+  const { reportTrendHover, subViewRequest, clearSubViewRequest } = useVoice();
 
   React.useEffect(() => {
     setLocalMonths([globalMonth]);
   }, [globalMonth]);
+
+  React.useEffect(() => {
+    if (subViewRequest?.tab === 'trends') {
+      const sv = subViewRequest.subView;
+      if (sv === 'daily' || sv === 'mtd' || sv === 'weekly' || sv === 'dow') {
+        setGranularity(sv);
+      }
+      clearSubViewRequest();
+    }
+  }, [subViewRequest, clearSubViewRequest]);
 
   const filteredAds = useMemo(
     () => filterAdRows(adRows, localMonths, startDate, endDate),
@@ -619,6 +631,15 @@ export const TrendsTab: React.FC<TrendsTabProps> = ({
           defaultSortDir="asc"
           exportFileName="Instamart_Daily_Trends"
           pageSize={31}
+          onRowHover={(r) => {
+            if (!r) {
+              reportTrendHover(null, null);
+              return;
+            }
+            const summary = `${r.date}: Sales ${fmtCurrency(r.overallSales)} | Spend ${fmtCurrency(r.adSpend)} | ROAS ${fmtDecimal2(r.roas)}x`;
+            const speech = `${r.date}: overall sales ${Math.round(r.overallSales)} rupees, ad spend ${Math.round(r.adSpend)} rupees, ROAS ${r.roas.toFixed(2)} times.`;
+            reportTrendHover(summary, speech);
+          }}
         />
       )}
 
@@ -630,6 +651,15 @@ export const TrendsTab: React.FC<TrendsTabProps> = ({
           defaultSortKey="week"
           defaultSortDir="asc"
           exportFileName="Instamart_Weekly_Trends"
+          onRowHover={(r) => {
+            if (!r) {
+              reportTrendHover(null, null);
+              return;
+            }
+            const summary = `${r.weekLabel}: Sales ${fmtCurrency(r.overallSales)} | Spend ${fmtCurrency(r.adSpend)} | ROAS ${fmtDecimal2(r.roas)}x`;
+            const speech = `Week ${r.weekLabel}: overall sales ${Math.round(r.overallSales)} rupees, ad spend ${Math.round(r.adSpend)} rupees, ROAS ${r.roas.toFixed(2)} times.`;
+            reportTrendHover(summary, speech);
+          }}
         />
       )}
 
@@ -641,6 +671,15 @@ export const TrendsTab: React.FC<TrendsTabProps> = ({
           defaultSortKey="day"
           defaultSortDir="asc"
           exportFileName="Instamart_DayOfWeek_Trends"
+          onRowHover={(r) => {
+            if (!r) {
+              reportTrendHover(null, null);
+              return;
+            }
+            const summary = `${r.dayName}: Sales ${fmtCurrency(r.overallSales)} | Spend ${fmtCurrency(r.adSpend)} | ROAS ${fmtDecimal2(r.roas)}x`;
+            const speech = `${r.dayName}: overall sales ${Math.round(r.overallSales)} rupees, ad spend ${Math.round(r.adSpend)} rupees, ROAS ${r.roas.toFixed(2)} times.`;
+            reportTrendHover(summary, speech);
+          }}
         />
       )}
 
@@ -654,6 +693,30 @@ export const TrendsTab: React.FC<TrendsTabProps> = ({
           defaultSortDir="asc"
           exportFileName="Instamart_MTD_Day_Comparison"
           pageSize={31}
+          onRowHover={(r) => {
+            if (!r) {
+              reportTrendHover(null, null);
+              return;
+            }
+            const monthBits = monthsAsc
+              .map((m) => {
+                const cell = r.byMonth[m.yearMonth];
+                if (!cell) return null;
+                return `${m.shortLabel}: ${fmtCurrency(cell.overallSales)} (${fmtDecimal2(cell.roas)}x)`;
+              })
+              .filter(Boolean)
+              .join(' | ');
+            const summary = `Day ${r.day}${monthBits ? ` — ${monthBits}` : ''}`;
+            const speech = `Day ${r.day}: ${monthsAsc
+              .map((m) => {
+                const cell = r.byMonth[m.yearMonth];
+                if (!cell) return null;
+                return `${m.shortLabel} sales ${Math.round(cell.overallSales)} rupees, ROAS ${cell.roas.toFixed(2)} times`;
+              })
+              .filter(Boolean)
+              .join(', ')}.`;
+            reportTrendHover(summary, speech);
+          }}
         />
       )}
     </div>

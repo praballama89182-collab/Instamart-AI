@@ -33,6 +33,7 @@ import { useSpreadsheetCellCopy } from '@/src/utils/useSpreadsheetCellCopy';
 import { exportMomWorkbook, exportSingleSheetExcel } from '@/src/utils/excelExport';
 import { fmtCurrency, fmtDecimal2, fmtInt, fmtPct, fmtRank, resolveCpcOrCpm } from '@/src/utils/formatters';
 import { DataTable, type TableColumn } from '@/src/components/DataTable';
+import { useVoice } from '@/src/voice/VoiceContext';
 
 interface MomAnalyticsTabProps {
   adRows: AdRow[];
@@ -95,6 +96,17 @@ export const MomAnalyticsTab: React.FC<MomAnalyticsTabProps> = ({
   const [adPropSortDir, setAdPropSortDir] = useState<'asc' | 'desc'>('desc');
   const [copiedAdProp, setCopiedAdProp] = useState(false);
   const [isExportingAdProp, setIsExportingAdProp] = useState(false);
+  const { subViewRequest, clearSubViewRequest } = useVoice();
+
+  React.useEffect(() => {
+    if (subViewRequest?.tab === 'mom') {
+      const sv = subViewRequest.subView;
+      if (DIMENSION_OPTIONS.some((d) => d.key === sv)) {
+        setSelectedDimension(sv as AdDimensionKey);
+      }
+      clearSubViewRequest();
+    }
+  }, [subViewRequest, clearSubViewRequest]);
 
   const activeFocusYm = useMemo(() => {
     if (globalMonth !== 'ALL') return globalMonth;

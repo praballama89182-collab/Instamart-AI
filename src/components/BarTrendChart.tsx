@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
-import { Maximize2, X } from 'lucide-react';
+import { Maximize2, Volume2, VolumeX, X } from 'lucide-react';
 import { fmtCompactCurrency, fmtDecimal2, fmtInt, fmtPct } from '@/src/utils/formatters';
+import { useVoice } from '@/src/voice/VoiceContext';
 
 export type ComboChartMode = 'revenue' | 'efficiency' | 'volume';
 
@@ -35,6 +36,20 @@ export const BarTrendChart: React.FC<BarTrendChartProps> = ({
   const [mode, setMode] = useState<ComboChartMode>(defaultMode);
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
   const [isZoomed, setIsZoomed] = useState(false);
+  const { hoverVoiceEnabled, setHoverVoiceEnabled, reportTrendHover } = useVoice();
+
+  const handleHoverPoint = (idx: number | null) => {
+    setHoveredIdx(idx);
+    if (idx === null || !data[idx]) {
+      reportTrendHover(null, null);
+      return;
+    }
+    const pt = data[idx];
+    const labelStr = pt.subLabel ? `${pt.label} (${pt.subLabel})` : pt.label;
+    const summary = `${labelStr}: Overall Sales ₹${fmtDecimal2(pt.overallSales)}, Ad GMV ₹${fmtDecimal2(pt.adSales)}, Ad Spend ₹${fmtDecimal2(pt.adSpend)}, ROAS ${fmtDecimal2(pt.roas)}x, ACOS ${fmtPct(pt.acos)}, Orders ${fmtInt(pt.orders)}`;
+    const speech = `${pt.label}: overall sales ${Math.round(pt.overallSales)} rupees, ad spend ${Math.round(pt.adSpend)} rupees, ROAS ${pt.roas.toFixed(2)} x, ${pt.orders} orders.`;
+    reportTrendHover(summary, speech);
+  };
 
   const renderChartBody = (heightPx: number) => {
     if (data.length === 0) {
@@ -162,8 +177,8 @@ export const BarTrendChart: React.FC<BarTrendChartProps> = ({
               return (
                 <g
                   key={i}
-                  onMouseEnter={() => setHoveredIdx(i)}
-                  onMouseLeave={() => setHoveredIdx(null)}
+                  onMouseEnter={() => handleHoverPoint(i)}
+                  onMouseLeave={() => handleHoverPoint(null)}
                   className="cursor-pointer"
                 >
                   <rect
@@ -371,6 +386,20 @@ export const BarTrendChart: React.FC<BarTrendChartProps> = ({
                 </button>
               ))}
             </div>
+
+            <button
+              type="button"
+              onClick={() => setHoverVoiceEnabled(!hoverVoiceEnabled)}
+              className={`px-2.5 py-1 text-xs font-medium rounded-md border transition-colors whitespace-nowrap shrink-0 flex items-center gap-1 cursor-pointer ${
+                hoverVoiceEnabled
+                  ? 'bg-[#0284C7] text-white border-[#0284C7]'
+                  : 'bg-[#F8FAFC] text-slate-600 border-[#E2E8F0] hover:text-[#1E3A8A] hover:border-[#1D4ED8]'
+              }`}
+              title="Toggle spoken readout while hovering over chart bars"
+            >
+              {hoverVoiceEnabled ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
+              <span>{hoverVoiceEnabled ? 'Voice On' : 'Speak Hover'}</span>
+            </button>
 
             <button
               type="button"

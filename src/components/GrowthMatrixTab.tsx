@@ -20,6 +20,7 @@ import {
   resolveCpcOrCpm,
 } from '@/src/utils/formatters';
 import { DataTable, type TableColumn } from '@/src/components/DataTable';
+import { useVoice } from '@/src/voice/VoiceContext';
 
 interface GrowthMatrixTabProps {
   adRows: AdRow[];
@@ -69,6 +70,23 @@ export const GrowthMatrixTab: React.FC<GrowthMatrixTabProps> = ({
   const [dimension, setDimension] = useState<GrowthDimension>('PRODUCT_CATEGORY');
   const [quadrantFilter, setQuadrantFilter] = useState<'ALL' | GrowthQuadrant | 'STRONG_OVERALL_WEAK_ADS'>('ALL');
   const [isExporting, setIsExporting] = useState(false);
+  const { subViewRequest, clearSubViewRequest } = useVoice();
+
+  React.useEffect(() => {
+    if (subViewRequest?.tab === 'growth') {
+      const sv = subViewRequest.subView;
+      if (
+        sv === 'PRODUCT_CATEGORY' ||
+        sv === 'PRODUCT_SUBTYPE' ||
+        sv === 'PRODUCT_NAME' ||
+        sv === 'CAMPAIGN_NAME' ||
+        sv === 'CITY'
+      ) {
+        setDimension(sv);
+      }
+      clearSubViewRequest();
+    }
+  }, [subViewRequest, clearSubViewRequest]);
 
   const matrix = useMemo(
     () => computeGrowthMatrix(adRows, monthsAsc, globalMonth, dimension, attributionMode, salesRows),

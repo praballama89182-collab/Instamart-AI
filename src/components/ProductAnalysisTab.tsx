@@ -29,6 +29,7 @@ import {
 import { LocalPeriodFilterBar } from '@/src/components/LocalPeriodFilterBar';
 import { PieChartCard } from '@/src/components/PieChartCard';
 import { DataTable, type TableColumn } from '@/src/components/DataTable';
+import { useVoice } from '@/src/voice/VoiceContext';
 
 type ProductSubView = 'PRODUCT_CATEGORY' | 'PRODUCT_SUBTYPE' | 'PRODUCT_NAME' | 'L2_CATEGORY' | 'AREA';
 
@@ -54,10 +55,27 @@ export const ProductAnalysisTab: React.FC<ProductAnalysisTabProps> = ({
   const [endDate, setEndDate] = useState('');
   const [view, setView] = useState<ProductSubView>('PRODUCT_CATEGORY');
   const [isExporting, setIsExporting] = useState(false);
+  const { subViewRequest, clearSubViewRequest } = useVoice();
 
   React.useEffect(() => {
     setLocalMonths([globalMonth]);
   }, [globalMonth]);
+
+  React.useEffect(() => {
+    if (subViewRequest?.tab === 'product') {
+      const sv = subViewRequest.subView;
+      if (
+        sv === 'PRODUCT_CATEGORY' ||
+        sv === 'PRODUCT_SUBTYPE' ||
+        sv === 'PRODUCT_NAME' ||
+        sv === 'L2_CATEGORY' ||
+        sv === 'AREA'
+      ) {
+        setView(sv);
+      }
+      clearSubViewRequest();
+    }
+  }, [subViewRequest, clearSubViewRequest]);
 
   const dateBounds = useMemo(() => {
     const dates = [...adRows.map((r) => r.Date), ...salesRows.map((s) => s.Date_str)].sort();

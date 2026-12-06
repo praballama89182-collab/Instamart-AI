@@ -62,6 +62,11 @@ interface DashboardTabsProps {
   onChangeGlobalMonth: (ym: string) => void;
   attributionMode: AttributionMode;
   onChangeAttributionMode: (mode: AttributionMode) => void;
+  isUploadDrawerOpen?: boolean;
+  onChangeUploadDrawerOpen?: (open: boolean) => void;
+  adQuickInputRef?: React.RefObject<HTMLInputElement | null>;
+  salesQuickInputRef?: React.RefObject<HTMLInputElement | null>;
+  invQuickInputRef?: React.RefObject<HTMLInputElement | null>;
 }
 
 export const DashboardTabs: React.FC<DashboardTabsProps> = ({
@@ -89,12 +94,26 @@ export const DashboardTabs: React.FC<DashboardTabsProps> = ({
   onChangeGlobalMonth,
   attributionMode,
   onChangeAttributionMode,
+  isUploadDrawerOpen: controlledDrawerOpen,
+  onChangeUploadDrawerOpen,
+  adQuickInputRef: extAdInputRef,
+  salesQuickInputRef: extSalesInputRef,
+  invQuickInputRef: extInvInputRef,
 }) => {
-  const [isUploadDrawerOpen, setIsUploadDrawerOpen] = useState(false);
+  const [internalDrawerOpen, setInternalDrawerOpen] = useState(false);
+  const isUploadDrawerOpen = controlledDrawerOpen ?? internalDrawerOpen;
+  const setIsUploadDrawerOpen = (val: boolean | ((prev: boolean) => boolean)) => {
+    const next = typeof val === 'function' ? val(isUploadDrawerOpen) : val;
+    if (onChangeUploadDrawerOpen) onChangeUploadDrawerOpen(next);
+    else setInternalDrawerOpen(next);
+  };
 
-  const adQuickInputRef = useRef<HTMLInputElement>(null);
-  const salesQuickInputRef = useRef<HTMLInputElement>(null);
-  const invQuickInputRef = useRef<HTMLInputElement>(null);
+  const fallbackAdRef = useRef<HTMLInputElement>(null);
+  const fallbackSalesRef = useRef<HTMLInputElement>(null);
+  const fallbackInvRef = useRef<HTMLInputElement>(null);
+  const adQuickInputRef = extAdInputRef ?? fallbackAdRef;
+  const salesQuickInputRef = extSalesInputRef ?? fallbackSalesRef;
+  const invQuickInputRef = extInvInputRef ?? fallbackInvRef;
 
   const hasAds = adRows.length > 0;
   const hasAnyAnalytics = adRows.length > 0 || salesRows.length > 0;
